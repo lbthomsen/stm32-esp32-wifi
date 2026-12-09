@@ -34,6 +34,8 @@
 #define LWIP_UDP                        1
 #define LWIP_TCP                        1
 #define LWIP_DHCP                       1
+/* No RFC 5227 address conflict check after DHCP: it delays the IP by about 6 s. */
+#define LWIP_DHCP_DOES_ACD_CHECK        0
 #define LWIP_DNS                        1
 #define LWIP_IGMP                       0
 

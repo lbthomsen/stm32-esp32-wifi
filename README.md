@@ -39,8 +39,8 @@ Both examples on the same bench (ESP32-C3, SPI at 10.5 MHz). Full results, metho
 | Ping RTT, 56 B (median) | 2.1 ms | 5.3 ms |
 | TCP STM32 → PC, 1 MB | 0.39 Mbit/s | 1.91 Mbit/s |
 | TCP PC → STM32, 1 MB | 2.10 Mbit/s | 4.72 Mbit/s |
-| Boot to IP | 2.4 s | 10.0 s (3.8 s without lwIP's DHCP ACD check) |
-| Flash / static RAM | 29 KB / 26 KB | 84 KB / 76 KB |
+| Boot to IP | 2.4 s | 3.8 s |
+| Flash / static RAM | 29 KB / 26 KB | 83 KB / 76 KB |
 | Highest working SPI clock | 10.5 MHz | 21 MHz |
 
 ## Status

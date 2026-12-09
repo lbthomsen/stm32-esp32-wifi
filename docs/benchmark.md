@@ -16,8 +16,8 @@ Both examples measured on the same bench on 2026-12-09, with the same benchmark 
 | HTTP transaction, `GET /bench/tx?n=0` (median) | 35.2 ms | **18.5 ms** |
 | TCP STM32 → PC, 1 MB (median) | 0.39 Mbit/s | **1.91 Mbit/s** |
 | TCP PC → STM32, 1 MB (median) | 2.10 Mbit/s | **4.72 Mbit/s** |
-| Boot to IP (F407 reset → DHCP lease, median of 5) | **2.36 s** | 10.0 s (3.78 s without the lwIP DHCP ACD check) |
-| Flash (text + data) | **29.4 KB** | 84.3 KB |
+| Boot to IP (F407 reset → DHCP lease, median of 5) | **2.36 s** | 3.79 s (10.0 s with lwIP's default DHCP ACD check) |
+| Flash (text + data) | **29.4 KB** | 82.9 KB |
 | Static RAM (data + bss) | **26.0 KB** | 75.8 KB |
 | SPI errors during the full run | 0 | 0 |
 | Failed transfers (all runs that day) | 5 of about 45 large STM32 → PC transfers, 1 of about 18 PC → STM32 | **none** |
@@ -117,19 +117,20 @@ All data arrived intact: every byte was checked, and no run had a bad byte.
 
 ### Boot to IP (5 resets each, median; ms after F407 reset)
 
-| Mark | ESP-AT | ESP-Hosted | ESP-Hosted, ACD check off |
+| Mark | ESP-AT | ESP-Hosted, ACD check on (lwIP default) | ESP-Hosted, ACD check off (committed) |
 |---|---:|---:|---:|
 | ESP ready | 1228 | 1054 | 1054 |
-| Wi-Fi joined | 2355 | 3744 | 3742 |
-| IP | **2360** | 10000 | **3784** |
+| Wi-Fi joined | 2355 | 3744 | 3756 |
+| IP | **2360** | 10000 | 3794 |
 
 - ESP-AT keeps the last network in its NVS and auto-joins as it boots. Our AT+CWJAP then rejoins once more (the
   known nit), so its "joined" mark is the second join. It still has the IP 2.4 s after reset.
 - ESP-Hosted scans before connecting (about 2.7 s from ready to joined, the scan list goes to the console).
-- ESP-Hosted's IP is at exactly 10.0 s every time, because lwIP 2.2 turns on `LWIP_DHCP_DOES_ACD_CHECK` by default:
+- With the check on, ESP-Hosted's IP was at exactly 10.0 s every time, because lwIP 2.2 turns on `LWIP_DHCP_DOES_ACD_CHECK` by default:
   before using the leased address it runs RFC 5227 conflict detection (ARP probes with 1-2 s gaps, then a 2 s announce
   wait). With `#define LWIP_DHCP_DOES_ACD_CHECK 0` in `lwipopts.h` the IP comes 40 ms after association.
-  The committed example still has the check on; the "off" column is a temporary build.
+  The example now has the check off. The other measurements
+  were taken with the check still on; it only affects the time to the first IP.
 
 ### SPI clock sweep (quick runs: 2 repeats, 50 pings)
 
@@ -149,7 +150,7 @@ ESP-Hosted's full duplex mode 3). Not investigated further.
 | | text | data | bss | Flash (text + data) | RAM (data + bss) |
 |---|---:|---:|---:|---:|---:|
 | ESP-AT | 29320 | 116 | 25908 | 29436 | 26024 |
-| ESP-Hosted | 84152 | 116 | 75660 | 84268 | 75776 |
+| ESP-Hosted | 82828 | 116 | 75636 | 82944 | 75752 |
 | Benchmark code's share, ESP-AT | +1632 | 0 | +96 | | |
 | Benchmark code's share, ESP-Hosted | +1496 | 0 | +1664 | | |
 
