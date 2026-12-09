@@ -216,7 +216,7 @@ firmware have to match: ESP-Hosted on the C3 with `sl_mcu_stm32f407_hosted`, ESP
    that reset can land in the middle of the ESP flash.
 
    ```bash
-   openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "init; halt; exit"
+   openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "adapter speed 1000" -c "init; halt; exit"
    ```
 
 2. Flash the ESP. An erase first is optional (it clears ESP-AT's or ESP-Hosted's stored settings);
@@ -237,11 +237,11 @@ firmware have to match: ESP-Hosted on the C3 with `sl_mcu_stm32f407_hosted`, ESP
 3. Flash and start the matching STM32 example. It resets the ESP through EN and brings the link up.
 
    ```bash
-   openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "program examples/sl_mcu_stm32f407_at/Debug/sl_mcu_stm32f407_at.elf verify reset exit"
+   openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "adapter speed 1000" -c "program examples/sl_mcu_stm32f407_at/Debug/sl_mcu_stm32f407_at.elf verify reset exit"
    ```
 
    ```bash
-   openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "program examples/sl_mcu_stm32f407_hosted/Debug/sl_mcu_stm32f407_hosted.elf verify reset exit"
+   openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "adapter speed 1000" -c "program examples/sl_mcu_stm32f407_hosted/Debug/sl_mcu_stm32f407_hosted.elf verify reset exit"
    ```
 
 Tested on 2026-11-19: ESP-Hosted to ESP-AT and back, with and without an erase. Each time the
@@ -413,8 +413,12 @@ The project can also be built without the IDE, using a scratch workspace (doesn'
 Flash with openocd (or from the IDE):
 
 ```bash
-openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "program examples/sl_mcu_stm32f407_hosted/Debug/sl_mcu_stm32f407_hosted.elf verify reset exit"
+openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "adapter speed 1000" -c "program examples/sl_mcu_stm32f407_hosted/Debug/sl_mcu_stm32f407_hosted.elf verify reset exit"
 ```
+
+`adapter speed 1000` sets SWD to 1 MHz. With some ST-Link compatible probes (a hybridlink on firmware
+V2J49 here) OpenOCD's default 2 MHz fails through the Streamline backplane with "jtag status contains
+invalid mode value - communication failure"; 1 MHz works with all of them.
 
 The log goes to USART1 (PA9/PA10) at 921600 baud.
 
