@@ -1,0 +1,483 @@
+{
+ "label": "esp_hosted",
+ "host": "10.1.128.144",
+ "time": "2026-12-09 16:25:01",
+ "stats_before": {
+  "mode": "esp_hosted",
+  "uptime_ms": 14691,
+  "spi_hz": 10500000,
+  "esp_ready_ms": 1055,
+  "wifi_joined_ms": 4781,
+  "got_ip_ms": 11501,
+  "rssi": -42,
+  "http_requests": 0,
+  "spi_transactions": 215,
+  "spi_rx_frames": 35,
+  "spi_rx_dummy": 180,
+  "spi_tx_frames": 25,
+  "err_checksum": 0,
+  "err_header": 0,
+  "err_spi": 0
+ },
+ "ping": [
+  {
+   "size": 56,
+   "sent": 500,
+   "received": 490,
+   "loss_pct": 2.0,
+   "min": 4.66,
+   "avg": 6.046204081632653,
+   "median": 5.35,
+   "p95": 8.94,
+   "max": 16.4,
+   "stdev": 1.6271623851780874,
+   "jitter": 1.3862372188139058
+  },
+  {
+   "size": 512,
+   "sent": 500,
+   "received": 490,
+   "loss_pct": 2.0,
+   "min": 5.35,
+   "avg": 6.314163265306123,
+   "median": 5.58,
+   "p95": 9.28,
+   "max": 21.3,
+   "stdev": 1.8258779867022965,
+   "jitter": 1.5004498977505112
+  },
+  {
+   "size": 1400,
+   "sent": 500,
+   "received": 491,
+   "loss_pct": 1.8,
+   "min": 4.77,
+   "avg": 6.8124643584521385,
+   "median": 6.15,
+   "p95": 9.8,
+   "max": 24.0,
+   "stdev": 1.6662819558121973,
+   "jitter": 1.400469387755102
+  }
+ ],
+ "http_latency": {
+  "count": 100,
+  "failures": 0,
+  "connect_ms": {
+   "min": 5.204238987062126,
+   "median": 5.4699130123481154,
+   "avg": 26.693816463230178,
+   "max": 1033.9704109937884
+  },
+  "transaction_ms": {
+   "min": 17.048527020961046,
+   "median": 18.510976515244693,
+   "avg": 96.90370241121855,
+   "max": 2582.8705269959755
+  }
+ },
+ "throughput": [
+  {
+   "dir": "tx",
+   "bytes": 16384,
+   "runs": [
+    {
+     "dir": "tx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.06144733098335564,
+     "mbit_s": 2.133078815669044,
+     "first_byte_ms": 23.63155595958233
+    },
+    {
+     "dir": "tx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.04702221800107509,
+     "mbit_s": 2.787448265349866,
+     "first_byte_ms": 15.631879970896989
+    },
+    {
+     "dir": "tx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.054882803990039974,
+     "mbit_s": 2.388216171021195,
+     "first_byte_ms": 13.8667460414581
+    },
+    {
+     "dir": "tx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.043263908999506384,
+     "mbit_s": 3.029592171190436,
+     "first_byte_ms": 12.924724956974387
+    },
+    {
+     "dir": "tx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.05202374898362905,
+     "mbit_s": 2.5194647168016675,
+     "first_byte_ms": 13.844094006344676
+    }
+   ],
+   "good": 5,
+   "repeats": 5,
+   "mbit_s_median": 2.5194647168016675,
+   "mbit_s_max": 3.029592171190436
+  },
+  {
+   "dir": "tx",
+   "bytes": 262144,
+   "runs": [
+    {
+     "dir": "tx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 1.6575580090284348,
+     "mbit_s": 1.2652057958618474,
+     "first_byte_ms": 13.206781004555523
+    },
+    {
+     "dir": "tx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 1.5484785080188885,
+     "mbit_s": 1.3543307118179382,
+     "first_byte_ms": 12.900000030640513
+    },
+    {
+     "dir": "tx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.4453932130127214,
+     "mbit_s": 4.708540540648293,
+     "first_byte_ms": 14.435691002290696
+    },
+    {
+     "dir": "tx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.43817809398751706,
+     "mbit_s": 4.786072213048023,
+     "first_byte_ms": 14.660654996987432
+    },
+    {
+     "dir": "tx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 1.9055174120003358,
+     "mbit_s": 1.1005682691707834,
+     "first_byte_ms": 13.365353981498629
+    }
+   ],
+   "good": 5,
+   "repeats": 5,
+   "mbit_s_median": 1.3543307118179382,
+   "mbit_s_max": 4.786072213048023
+  },
+  {
+   "dir": "tx",
+   "bytes": 1048576,
+   "runs": [
+    {
+     "dir": "tx",
+     "bytes": 1048576,
+     "received": 1048576,
+     "bad": 0,
+     "ok": true,
+     "secs": 4.36719619500218,
+     "mbit_s": 1.9208223366744834,
+     "first_byte_ms": 16.33178099291399
+    },
+    {
+     "dir": "tx",
+     "bytes": 1048576,
+     "received": 1048576,
+     "bad": 0,
+     "ok": true,
+     "secs": 2.8532259549829178,
+     "mbit_s": 2.9400433517541806,
+     "first_byte_ms": 14.493785973172635
+    },
+    {
+     "dir": "tx",
+     "bytes": 1048576,
+     "received": 1048576,
+     "bad": 0,
+     "ok": true,
+     "secs": 6.797068087966181,
+     "mbit_s": 1.2341509444125693,
+     "first_byte_ms": 1029.7535469871946
+    },
+    {
+     "dir": "tx",
+     "bytes": 1048576,
+     "received": 1048576,
+     "bad": 0,
+     "ok": true,
+     "secs": 5.5503686419688165,
+     "mbit_s": 1.5113605133486068,
+     "first_byte_ms": 12.960836000274867
+    },
+    {
+     "dir": "tx",
+     "bytes": 1048576,
+     "received": 1048576,
+     "bad": 0,
+     "ok": true,
+     "secs": 4.3960237330175005,
+     "mbit_s": 1.908226276622471,
+     "first_byte_ms": 15.710160019807518
+    }
+   ],
+   "good": 5,
+   "repeats": 5,
+   "mbit_s_median": 1.908226276622471,
+   "mbit_s_max": 2.9400433517541806
+  },
+  {
+   "dir": "rx",
+   "bytes": 16384,
+   "runs": [
+    {
+     "dir": "rx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.042278537002857774,
+     "mbit_s": 3.100201882367413,
+     "stm32_ms": 22,
+     "stm32_mbit_s": 5.957818181818182
+    },
+    {
+     "dir": "rx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.05163623299449682,
+     "mbit_s": 2.5383726193575957,
+     "stm32_ms": 28,
+     "stm32_mbit_s": 4.681142857142857
+    },
+    {
+     "dir": "rx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.039519176993053406,
+     "mbit_s": 3.3166682601472077,
+     "stm32_ms": 21,
+     "stm32_mbit_s": 6.241523809523809
+    },
+    {
+     "dir": "rx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.04199298098683357,
+     "mbit_s": 3.1212835316715464,
+     "stm32_ms": 21,
+     "stm32_mbit_s": 6.241523809523809
+    },
+    {
+     "dir": "rx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.042940262996125966,
+     "mbit_s": 3.052426577168966,
+     "stm32_ms": 26,
+     "stm32_mbit_s": 5.041230769230769
+    }
+   ],
+   "good": 5,
+   "repeats": 5,
+   "mbit_s_median": 3.100201882367413,
+   "mbit_s_max": 3.3166682601472077
+  },
+  {
+   "dir": "rx",
+   "bytes": 262144,
+   "runs": [
+    {
+     "dir": "rx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.5815420770086348,
+     "mbit_s": 3.6061913366397067,
+     "stm32_ms": 561,
+     "stm32_mbit_s": 3.7382388591800355
+    },
+    {
+     "dir": "rx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.35201260197209194,
+     "mbit_s": 5.957604893265342,
+     "stm32_ms": 328,
+     "stm32_mbit_s": 6.393756097560976
+    },
+    {
+     "dir": "rx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.3671663969871588,
+     "mbit_s": 5.711720945076968,
+     "stm32_ms": 346,
+     "stm32_mbit_s": 6.061132947976878
+    },
+    {
+     "dir": "rx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.36995042202761397,
+     "mbit_s": 5.66873795819988,
+     "stm32_ms": 349,
+     "stm32_mbit_s": 6.009031518624641
+    },
+    {
+     "dir": "rx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.3551569219562225,
+     "mbit_s": 5.9048602754207336,
+     "stm32_ms": 334,
+     "stm32_mbit_s": 6.2788982035928145
+    }
+   ],
+   "good": 5,
+   "repeats": 5,
+   "mbit_s_median": 5.711720945076968,
+   "mbit_s_max": 5.957604893265342
+  },
+  {
+   "dir": "rx",
+   "bytes": 1048576,
+   "runs": [
+    {
+     "dir": "rx",
+     "bytes": 1048576,
+     "received": 1048576,
+     "bad": 0,
+     "ok": true,
+     "secs": 1.778286530985497,
+     "mbit_s": 4.717242049486352,
+     "stm32_ms": 1759,
+     "stm32_mbit_s": 4.768964184195565
+    },
+    {
+     "dir": "rx",
+     "bytes": 1048576,
+     "received": 1048576,
+     "bad": 0,
+     "ok": true,
+     "secs": 1.790700202982407,
+     "mbit_s": 4.684540709845675,
+     "stm32_ms": 1772,
+     "stm32_mbit_s": 4.733977426636568
+    },
+    {
+     "dir": "rx",
+     "bytes": 1048576,
+     "received": 1048576,
+     "bad": 0,
+     "ok": true,
+     "secs": 1.605069539975375,
+     "mbit_s": 5.226320599248739,
+     "stm32_ms": 1586,
+     "stm32_mbit_s": 5.289160151324086
+    },
+    {
+     "dir": "rx",
+     "bytes": 1048576,
+     "received": 1048576,
+     "bad": 0,
+     "ok": true,
+     "secs": 1.5477368799620308,
+     "mbit_s": 5.41991866227662,
+     "stm32_ms": 1528,
+     "stm32_mbit_s": 5.489926701570681
+    },
+    {
+     "dir": "rx",
+     "bytes": 1048576,
+     "received": 1048576,
+     "bad": 0,
+     "ok": true,
+     "secs": 1.8143444940214977,
+     "mbit_s": 4.623492411524691,
+     "stm32_ms": 1789,
+     "stm32_mbit_s": 4.688992733370598
+    }
+   ],
+   "good": 5,
+   "repeats": 5,
+   "mbit_s_median": 4.717242049486352,
+   "mbit_s_max": 5.41991866227662
+  }
+ ],
+ "stats_after": {
+  "mode": "esp_hosted",
+  "uptime_ms": 149680,
+  "spi_hz": 10500000,
+  "esp_ready_ms": 1055,
+  "wifi_joined_ms": 4781,
+  "got_ip_ms": 11501,
+  "rssi": -42,
+  "http_requests": 131,
+  "spi_transactions": 19111,
+  "spi_rx_frames": 11461,
+  "spi_rx_dummy": 7650,
+  "spi_tx_frames": 11184,
+  "err_checksum": 0,
+  "err_header": 0,
+  "err_spi": 0
+ },
+ "stats_delta": {
+  "spi_hz": 0,
+  "spi_transactions": 18896,
+  "spi_rx_frames": 11426,
+  "spi_rx_dummy": 7470,
+  "spi_tx_frames": 11159,
+  "err_checksum": 0,
+  "err_header": 0,
+  "err_spi": 0
+ }
+}

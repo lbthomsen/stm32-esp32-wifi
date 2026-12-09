@@ -6,6 +6,7 @@
  * errors. Those callbacks run from wifi_netif_poll() in the main loop.
  *
  *   GET /     status page (HTML)
+ *   /bench/...  benchmark service, see bench.h
  *   anything else: 404
  */
 

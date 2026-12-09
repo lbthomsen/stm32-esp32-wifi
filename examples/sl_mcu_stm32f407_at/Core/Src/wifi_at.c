@@ -27,6 +27,7 @@
 #include <string.h>
 #include "main.h"
 #include "wifi_at.h"
+#include "bench.h"
 #include "at_client.h"
 #include "at_spi.h"
 
@@ -148,6 +149,7 @@ static void on_urc(const char *line) {
 
     if (strcmp(line, "ready") == 0) {
         ready_seen = 1;
+        bench_mark(BENCH_ESP_READY);
         if (state != WIFI_AT_WAIT_READY) {
             // It restarted under us: start over
             printf("wifi_at: ESP restarted\n");
@@ -236,10 +238,14 @@ static void on_step_done(at_result_t r) {
         break;
     case WIFI_AT_JOIN:
         printf("wifi_at: join \"%s\" -> %s\n", sta_ssid, at_result_name(r));
+        if (r == AT_OK) {
+            bench_mark(BENCH_WIFI_JOINED);
+        }
         set_state(r == AT_OK ? WIFI_AT_GET_IP : WIFI_AT_RETRY_WAIT);
         break;
     case WIFI_AT_GET_IP:
         printf("wifi_at: ip %s\n", ip);
+        bench_mark(BENCH_GOT_IP);
         // After a Wi-Fi reconnect the server is still there
         set_state(server_up ? WIFI_AT_RUNNING : WIFI_AT_MUX);
         break;

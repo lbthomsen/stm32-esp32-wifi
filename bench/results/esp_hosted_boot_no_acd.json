@@ -1,0 +1,51 @@
+{
+ "rounds": [
+  {
+   "esp_ready_ms": 1054,
+   "wifi_joined_ms": 3745,
+   "got_ip_ms": 3780,
+   "pc_first_answer_s": 5.14
+  },
+  {
+   "esp_ready_ms": 1054,
+   "wifi_joined_ms": 3740,
+   "got_ip_ms": 3792,
+   "pc_first_answer_s": 4.13
+  },
+  {
+   "esp_ready_ms": 1054,
+   "wifi_joined_ms": 3737,
+   "got_ip_ms": 3780,
+   "pc_first_answer_s": 4.12
+  },
+  {
+   "esp_ready_ms": 1054,
+   "wifi_joined_ms": 3768,
+   "got_ip_ms": 3804,
+   "pc_first_answer_s": 4.13
+  },
+  {
+   "esp_ready_ms": 1054,
+   "wifi_joined_ms": 3742,
+   "got_ip_ms": 3784,
+   "pc_first_answer_s": 4.11
+  }
+ ],
+ "summary": {
+  "esp_ready_ms": {
+   "median": 1054,
+   "min": 1054,
+   "max": 1054
+  },
+  "wifi_joined_ms": {
+   "median": 3742,
+   "min": 3737,
+   "max": 3768
+  },
+  "got_ip_ms": {
+   "median": 3784,
+   "min": 3780,
+   "max": 3804
+  }
+ }
+}

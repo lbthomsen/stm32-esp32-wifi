@@ -1,0 +1,300 @@
+{
+ "label": "esp_at_5m25",
+ "host": "10.1.128.144",
+ "time": "2026-12-09 16:21:34",
+ "stats_before": {
+  "mode": "esp_at",
+  "uptime_ms": 3097,
+  "spi_hz": 5250000,
+  "esp_ready_ms": 1227,
+  "wifi_joined_ms": 2354,
+  "got_ip_ms": 2358,
+  "rssi": -42,
+  "http_requests": 0,
+  "spi_transactions": 166,
+  "spi_rx_bytes": 421,
+  "spi_tx_bytes": 211,
+  "err_seq": 0,
+  "err_len": 0,
+  "err_spi": 0,
+  "err_rx_overflow": 0,
+  "stale_status": 0,
+  "rx_deferred": 0
+ },
+ "ping": [
+  {
+   "size": 56,
+   "sent": 50,
+   "received": 49,
+   "loss_pct": 2.0,
+   "min": 1.81,
+   "avg": 2.463673469387755,
+   "median": 2.13,
+   "p95": 3.79,
+   "max": 6.35,
+   "stdev": 0.919508950312225,
+   "jitter": 0.8252083333333333
+  },
+  {
+   "size": 512,
+   "sent": 50,
+   "received": 48,
+   "loss_pct": 4.0,
+   "min": 1.96,
+   "avg": 2.939583333333333,
+   "median": 2.4000000000000004,
+   "p95": 4.98,
+   "max": 7.41,
+   "stdev": 1.155012551038107,
+   "jitter": 1.1697872340425532
+  },
+  {
+   "size": 1400,
+   "sent": 50,
+   "received": 49,
+   "loss_pct": 2.0,
+   "min": 2.69,
+   "avg": 4.021632653061224,
+   "median": 3.17,
+   "p95": 6.89,
+   "max": 14.4,
+   "stdev": 2.1904527040613537,
+   "jitter": 1.74625
+  }
+ ],
+ "http_latency": {
+  "count": 20,
+  "failures": 0,
+  "connect_ms": {
+   "min": 2.9427550034597516,
+   "median": 3.470393508905545,
+   "avg": 154.66397500713356,
+   "max": 1012.3525989474729
+  },
+  "transaction_ms": {
+   "min": 32.9417220200412,
+   "median": 34.10469452501275,
+   "avg": 308.4722314000828,
+   "max": 2147.3544550244696
+  }
+ },
+ "throughput": [
+  {
+   "dir": "tx",
+   "bytes": 16384,
+   "runs": [
+    {
+     "dir": "tx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.1890344640123658,
+     "mbit_s": 0.6933762088558934,
+     "first_byte_ms": 25.153612019494176
+    },
+    {
+     "dir": "tx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.19276020699180663,
+     "mbit_s": 0.679974368390107,
+     "first_byte_ms": 27.76040800381452
+    }
+   ],
+   "good": 2,
+   "repeats": 2,
+   "mbit_s_median": 0.6866752886230002,
+   "mbit_s_max": 0.6933762088558934
+  },
+  {
+   "dir": "tx",
+   "bytes": 262144,
+   "runs": [
+    {
+     "dir": "tx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 5.3449764780234545,
+     "mbit_s": 0.39235944416644397,
+     "first_byte_ms": 26.55117301037535
+    },
+    {
+     "dir": "tx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 3.6781173039926216,
+     "mbit_s": 0.5701699610622878,
+     "first_byte_ms": 26.816279045306146
+    }
+   ],
+   "good": 2,
+   "repeats": 2,
+   "mbit_s_median": 0.4812647026143659,
+   "mbit_s_max": 0.5701699610622878
+  },
+  {
+   "dir": "tx",
+   "bytes": 1048576,
+   "runs": [
+    {
+     "dir": "tx",
+     "bytes": 1048576,
+     "received": 1048576,
+     "bad": 0,
+     "ok": true,
+     "secs": 17.788823043985758,
+     "mbit_s": 0.47156621768948975,
+     "first_byte_ms": 30.93973099021241
+    },
+    {
+     "dir": "tx",
+     "bytes": 1048576,
+     "received": 911257,
+     "bad": 0,
+     "ok": false,
+     "secs": 15.475499882013537,
+     "mbit_s": 0.47107079290362036,
+     "first_byte_ms": 27.861596026923507
+    }
+   ],
+   "good": 1,
+   "repeats": 2,
+   "mbit_s_median": 0.47156621768948975,
+   "mbit_s_max": 0.47156621768948975
+  },
+  {
+   "dir": "rx",
+   "bytes": 16384,
+   "runs": [
+    {
+     "dir": "rx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 1.3108095439965837,
+     "mbit_s": 0.09999316880190615,
+     "stm32_ms": 230,
+     "stm32_mbit_s": 0.5698782608695653
+    },
+    {
+     "dir": "rx",
+     "bytes": 16384,
+     "received": 16384,
+     "bad": 0,
+     "ok": true,
+     "secs": 0.09564414696069434,
+     "mbit_s": 1.3704131843411704,
+     "stm32_ms": 42,
+     "stm32_mbit_s": 3.1207619047619044
+    }
+   ],
+   "good": 2,
+   "repeats": 2,
+   "mbit_s_median": 0.7352031765715383,
+   "mbit_s_max": 1.3704131843411704
+  },
+  {
+   "dir": "rx",
+   "bytes": 262144,
+   "runs": [
+    {
+     "dir": "rx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 1.1145399419474415,
+     "mbit_s": 1.8816301875513184,
+     "stm32_ms": 1063,
+     "stm32_mbit_s": 1.9728617121354657
+    },
+    {
+     "dir": "rx",
+     "bytes": 262144,
+     "received": 262144,
+     "bad": 0,
+     "ok": true,
+     "secs": 2.4246249449788593,
+     "mbit_s": 0.8649387214888551,
+     "stm32_ms": 1046,
+     "stm32_mbit_s": 2.0049254302103248
+    }
+   ],
+   "good": 2,
+   "repeats": 2,
+   "mbit_s_median": 1.3732844545200869,
+   "mbit_s_max": 1.8816301875513184
+  },
+  {
+   "dir": "rx",
+   "bytes": 1048576,
+   "runs": [
+    {
+     "dir": "rx",
+     "bytes": 1048576,
+     "received": 1048576,
+     "bad": 0,
+     "ok": true,
+     "secs": 4.261845225002617,
+     "mbit_s": 1.9683042337594159,
+     "stm32_ms": 4211,
+     "stm32_mbit_s": 1.9920702920921396
+    },
+    {
+     "dir": "rx",
+     "bytes": 1048576,
+     "received": 1048576,
+     "bad": 0,
+     "ok": true,
+     "secs": 4.228083327994682,
+     "mbit_s": 1.984021446421822,
+     "stm32_ms": 4175,
+     "stm32_mbit_s": 2.0092474251497006
+    }
+   ],
+   "good": 2,
+   "repeats": 2,
+   "mbit_s_median": 1.9761628400906188,
+   "mbit_s_max": 1.984021446421822
+  }
+ ],
+ "stats_after": {
+  "mode": "esp_at",
+  "uptime_ms": 75911,
+  "spi_hz": 5250000,
+  "esp_ready_ms": 1227,
+  "wifi_joined_ms": 2354,
+  "got_ip_ms": 2358,
+  "rssi": -42,
+  "http_requests": 33,
+  "spi_transactions": 30249,
+  "spi_rx_bytes": 2721448,
+  "spi_tx_bytes": 2549289,
+  "err_seq": 0,
+  "err_len": 0,
+  "err_spi": 1,
+  "err_rx_overflow": 0,
+  "stale_status": 3,
+  "rx_deferred": 87
+ },
+ "stats_delta": {
+  "spi_hz": 0,
+  "spi_transactions": 30083,
+  "spi_rx_bytes": 2721027,
+  "spi_tx_bytes": 2549078,
+  "err_seq": 0,
+  "err_len": 0,
+  "err_spi": 1,
+  "err_rx_overflow": 0,
+  "stale_status": 3,
+  "rx_deferred": 87
+ }
+}

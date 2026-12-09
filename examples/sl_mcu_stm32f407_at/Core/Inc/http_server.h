@@ -6,6 +6,7 @@
  * are complete, http_server_poll() sends the reply and closes the link.
  *
  *   GET /     status page (HTML)
+ *   /bench/...  benchmark service, see bench.h
  *   anything else: 404
  */
 

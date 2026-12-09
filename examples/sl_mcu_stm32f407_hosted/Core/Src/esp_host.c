@@ -23,6 +23,7 @@
 #include <string.h>
 #include "esp_host.h"
 #include "esp_rpc.h"
+#include "bench.h"
 
 #define PRIV_PKT_TYPE_EVENT             0x33
 #define PRIV_EVENT_INIT                 0x22
@@ -126,6 +127,7 @@ static void handle_init_event(const uint8_t *tlv, uint16_t len) {
         len -= tag_len + 2;
     }
 
+    bench_mark(BENCH_ESP_READY);
     printf("esp_host: coprocessor up - chip_id=%u fw=%lu.%lu.%lu caps=0x%02x ext_caps=0x%08lx rpc=v%u xfer=%lu q=%u/%u\n",
             info.chip_id,
             (info.fw_version >> 16) & 0xff, (info.fw_version >> 8) & 0xff, info.fw_version & 0xff,

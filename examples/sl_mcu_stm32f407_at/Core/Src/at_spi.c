@@ -85,6 +85,7 @@ static uint8_t recv_seq;                // last read sequence number
 static uint16_t planned_len;            // bytes promised in the outstanding write request
 static uint16_t read_len;               // bytes the ESP announced
 static uint8_t write_requested;
+static volatile uint8_t rx_wait;        // the ESP has data but the RX ring has no room for it yet
 static uint32_t reset_tick;
 
 // Bytes in a ring buffer.
@@ -178,6 +179,14 @@ static void on_status(void) {
         }
         if (len == 0 || len > AT_SPI_MAX_CHUNK) {
             stats.len_errors++;
+            return;
+        }
+        if (sizeof(rx_ring) - 1 - ring_used(rx_head, rx_tail, sizeof(rx_ring)) < len) {
+            // No room: leave the packet with the ESP (it holds back, and TCP
+            // flow control holds back the sender) and ask again once the main
+            // loop has drained the ring (at_spi_poll).
+            stats.rx_deferred++;
+            rx_wait = 1;
             return;
         }
         recv_seq = seq;
@@ -354,6 +363,7 @@ void at_spi_reset_esp(void) {
     planned_len = 0;
     write_requested = 0;
     hs_edge = 0;
+    rx_wait = 0;
     reset_tick = HAL_GetTick();
     last_xfer_tick = reset_tick;
     __HAL_GPIO_EXTI_CLEAR_IT(SPI1_HS_Pin);
@@ -380,6 +390,12 @@ void at_spi_poll(void) {
 
     // Missed edge safety net: HS has been high for a while with nothing done.
     if (xstate == XS_IDLE && !hs_edge && hs_active() && now - last_xfer_tick > HS_STUCK_MS) {
+        hs_edge = 1;
+    }
+
+    // A packet held back for lack of room: ask again once a whole one fits.
+    if (rx_wait && sizeof(rx_ring) - 1 - ring_used(rx_head, rx_tail, sizeof(rx_ring)) >= AT_SPI_MAX_CHUNK) {
+        rx_wait = 0;
         hs_edge = 1;
     }
 

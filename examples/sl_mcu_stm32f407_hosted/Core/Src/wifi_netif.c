@@ -20,6 +20,7 @@
 #include "wifi_sta.h"
 #include "esp_host.h"
 #include "esp_spi.h"
+#include "bench.h"
 
 #include "lwip/init.h"
 #include "lwip/netif.h"
@@ -108,6 +109,7 @@ static void status_callback(struct netif *n) {
     if (ip != last_ip) {
         last_ip = ip;
         if (ip) {
+            bench_mark(BENCH_GOT_IP);
             printf("wifi_netif: IP %s", ip4addr_ntoa(netif_ip4_addr(n)));
             printf(" mask %s", ip4addr_ntoa(netif_ip4_netmask(n)));
             printf(" gw %s\n", ip4addr_ntoa(netif_ip4_gw(n)));

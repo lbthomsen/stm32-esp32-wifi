@@ -32,6 +32,7 @@ typedef struct {
     uint32_t spi_errors;
     uint32_t rx_overflows;
     uint32_t stale_status;      // status reads that repeated an already read packet (skipped)
+    uint32_t rx_deferred;       // packets left with the ESP until the RX ring had room
 } at_spi_stats_t;
 
 void at_spi_init(SPI_HandleTypeDef *hspi);

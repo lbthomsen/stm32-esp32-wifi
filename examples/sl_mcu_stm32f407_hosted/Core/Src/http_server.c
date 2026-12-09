@@ -9,6 +9,8 @@
  *   sent       -> once every byte is acknowledged, close the connection
  *   poll       -> (every 2 s) give up on a client that stays silent
  *   err        -> lwIP has already freed the pcb; just free the conn_t
+ * Benchmark requests (bench.h): POST /bench/rx counts its body before the
+ * reply; GET /bench/tx queues its body as send buffer space frees up (sent).
  */
 
 #include <stdarg.h>
@@ -20,6 +22,7 @@
 #include "wifi_sta.h"
 #include "esp_spi.h"
 #include "daytime.h"
+#include "bench.h"
 
 #include "lwip/tcp.h"
 
@@ -36,7 +39,13 @@ typedef struct {
     uint8_t line_done;      // request line complete
     uint8_t eoh;            // progress through the blank line ending the headers
     uint8_t replied;        // reply queued, waiting for the acks
-    uint16_t unacked;       // bytes of the reply not acknowledged yet
+    uint8_t in_body;        // POST /bench/rx: counting the body
+    uint32_t unacked;       // bytes of the reply not acknowledged yet
+    bench_request_t bench;
+    uint32_t bench_n;       // bytes to send or receive
+    uint32_t bench_done;    // bytes queued (tx) or received (rx)
+    uint32_t bench_bad;     // received bytes that didn't match the pattern
+    uint32_t bench_start;
 } conn_t;
 
 static conn_t conns[MAX_CONNS];
@@ -111,6 +120,20 @@ static void build_status_page(void) {
     add("</table>\n</body></html>\n");
 }
 
+// GET /bench/stats: plain text key=value lines, into body.
+static void build_bench_stats(void) {
+    const esp_spi_stats_t *spi = esp_spi_get_stats();
+    body_len = 0;
+    add("mode=esp_hosted\nuptime_ms=%lu\nspi_hz=%lu\n", HAL_GetTick(), bench_spi_hz());
+    add("esp_ready_ms=%lu\nwifi_joined_ms=%lu\ngot_ip_ms=%lu\n", bench_tick(BENCH_ESP_READY),
+            bench_tick(BENCH_WIFI_JOINED), bench_tick(BENCH_GOT_IP));
+    add("rssi=%d\nhttp_requests=%lu\n", wifi_sta_get_rssi(), requests);
+    add("spi_transactions=%lu\nspi_rx_frames=%lu\nspi_rx_dummy=%lu\nspi_tx_frames=%lu\n",
+            spi->transactions, spi->rx_frames, spi->rx_dummy, spi->tx_frames);
+    add("err_checksum=%lu\nerr_header=%lu\nerr_spi=%lu\n", spi->rx_bad_checksum,
+            spi->rx_bad_header, spi->spi_errors);
+}
+
 // The reply to the request in c, in `response`. Returns its length.
 static size_t build_response(conn_t *c) {
     char method[8] = "";
@@ -118,10 +141,28 @@ static size_t build_response(conn_t *c) {
     sscanf(c->req_line, "%7s %63s", method, path);
     int head = strcmp(method, "HEAD") == 0;
     int ok = (strcmp(method, "GET") == 0 || head) && strcmp(path, "/") == 0;
+    const char *type = "text/html; charset=utf-8";
 
-    printf("http: %s\n", c->req_line);
+    if (c->bench == BENCH_NONE) {
+        printf("http: %s\n", c->req_line);
+    }
 
-    if (ok) {
+    if (c->bench == BENCH_TX) {
+        // Header only; bench_push() queues the body
+        return (size_t) snprintf(response, sizeof(response),
+                "HTTP/1.0 200 OK\r\nContent-Type: application/octet-stream\r\n"
+                "Content-Length: %lu\r\nConnection: close\r\n\r\n", c->bench_n);
+    }
+    if (c->bench == BENCH_RX) {
+        ok = 1;
+        type = "text/plain";
+        body_len = (size_t) snprintf(body, sizeof(body), "rx %lu %lu %lu\n", c->bench_done,
+                HAL_GetTick() - c->bench_start, c->bench_bad);
+    } else if (c->bench == BENCH_STATS) {
+        ok = 1;
+        type = "text/plain";
+        build_bench_stats();
+    } else if (ok) {
         build_status_page();
     } else {
         body_len = (size_t) snprintf(body, sizeof(body), "404 Not Found\n");
@@ -135,7 +176,7 @@ static size_t build_response(conn_t *c) {
             "Connection: close\r\n"
             "\r\n",
             ok ? "200 OK" : "404 Not Found",
-            ok ? "text/html; charset=utf-8" : "text/plain",
+            ok ? type : "text/plain",
             (unsigned) body_len);
     size_t len = (size_t) n;
     if (!head) {
@@ -172,6 +213,30 @@ static err_t conn_close(conn_t *c) {
     return r;
 }
 
+// GET /bench/tx: queue as much of the body as the send buffer takes.
+static void bench_push(conn_t *c) {
+    static uint8_t chunk[TCP_MSS];
+    while (c->bench_done < c->bench_n) {
+        uint32_t left = c->bench_n - c->bench_done;
+        u16_t room = tcp_sndbuf(c->pcb);
+        u16_t len = (u16_t) (left < TCP_MSS ? left : TCP_MSS);
+        if (room < len || tcp_sndqueuelen(c->pcb) >= TCP_SND_QUEUELEN - 1) {
+            break;  // on_sent calls again as acks free up room
+        }
+        bench_fill(chunk, len, c->bench_done);
+        if (tcp_write(c->pcb, chunk, len, TCP_WRITE_FLAG_COPY) != ERR_OK) {
+            break;
+        }
+        c->bench_done += len;
+        c->unacked += len;
+    }
+}
+
+// All of the reply queued (and, for /bench/tx, all of the body)?
+static int reply_queued(const conn_t *c) {
+    return c->bench != BENCH_TX || c->bench_done >= c->bench_n;
+}
+
 // Queue the reply. Returns what the recv callback must return.
 static err_t send_reply(conn_t *c) {
     size_t len = build_response(c);
@@ -180,25 +245,81 @@ static err_t send_reply(conn_t *c) {
         printf("http: tcp_write failed\n");
         return conn_close(c);
     }
-    c->unacked = (uint16_t) len;
+    c->unacked = (uint32_t) len;
     c->replied = 1;
+    if (c->bench == BENCH_TX) {
+        c->bench_done = 0;
+        bench_push(c);
+    }
     tcp_output(c->pcb);
     return ERR_OK;
 }
 
-// lwIP: `len` more bytes were acknowledged. Close once the reply is all acked.
+// lwIP: `len` more bytes were acknowledged. Queue more of a /bench/tx body;
+// close once the reply is all queued and acked.
 static err_t on_sent(void *arg, struct tcp_pcb *pcb, u16_t len) {
-    (void) pcb;
     conn_t *c = arg;
     c->unacked = c->unacked > len ? c->unacked - len : 0;
-    if (c->replied && c->unacked == 0) {
+    c->tick = HAL_GetTick();    // progress: keeps on_poll from dropping a long transfer
+    if (c->replied && !reply_queued(c)) {
+        bench_push(c);
+        tcp_output(pcb);
+    }
+    if (c->replied && reply_queued(c) && c->unacked == 0) {
         return conn_close(c);
     }
     return ERR_OK;
 }
 
+// POST /bench/rx body bytes: count and check them. Returns 1 once all are in.
+static int bench_rx(conn_t *c, const uint8_t *data, size_t len) {
+    if (len > c->bench_n - c->bench_done) {
+        len = c->bench_n - c->bench_done;
+    }
+    c->bench_bad += bench_check(data, len, c->bench_done);
+    c->bench_done += len;
+    c->tick = HAL_GetTick();
+    return c->bench_done >= c->bench_n;
+}
+
+// Request bytes: the request line and headers, then a /bench/rx body.
+// Returns 1 when it's time to reply.
+static int feed(conn_t *c, const uint8_t *data, size_t len) {
+    if (c->in_body) {
+        return bench_rx(c, data, len);
+    }
+    for (size_t i = 0; i < len; ++i) {
+        char ch = (char) data[i];
+        if (!c->line_done) {
+            if (ch == '\n') {
+                c->line_done = 1;
+            } else if (ch != '\r' && c->req_len < REQ_LINE_MAX - 1) {
+                c->req_line[c->req_len++] = ch;
+            }
+        }
+        // The headers end with an empty line: "\r\n\r\n" (or "\n\n")
+        if (ch == '\n') {
+            if (++c->eoh == 2) {
+                char method[8] = "";
+                char path[REQ_LINE_MAX] = "";
+                sscanf(c->req_line, "%7s %63s", method, path);
+                c->bench = bench_parse(method, path, &c->bench_n);
+                if (c->bench == BENCH_RX && c->bench_n > 0) {
+                    c->in_body = 1;
+                    c->bench_start = HAL_GetTick();
+                    return bench_rx(c, data + i + 1, len - i - 1);
+                }
+                return 1;
+            }
+        } else if (ch != '\r') {
+            c->eoh = 0;
+        }
+    }
+    return 0;
+}
+
 // lwIP: data arrived (p), or the client closed (p == NULL). Collects the
-// request; anything after the headers (a body) is ignored.
+// request; anything after the headers (other than a /bench/rx body) is ignored.
 static err_t on_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err) {
     conn_t *c = arg;
     (void) err;
@@ -210,32 +331,14 @@ static err_t on_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err) 
 
     tcp_recved(pcb, p->tot_len);
 
+    int reply = 0;
     if (!c->replied) {
-        for (struct pbuf *q = p; q; q = q->next) {
-            const char *data = q->payload;
-            for (u16_t i = 0; i < q->len; ++i) {
-                char ch = data[i];
-                if (!c->line_done) {
-                    if (ch == '\n') {
-                        c->line_done = 1;
-                    } else if (ch != '\r' && c->req_len < REQ_LINE_MAX - 1) {
-                        c->req_line[c->req_len++] = ch;
-                    }
-                }
-                // The headers end with an empty line: "\r\n\r\n" (or "\n\n")
-                if (ch == '\n') {
-                    if (++c->eoh == 2) {
-                        pbuf_free(p);
-                        return send_reply(c);
-                    }
-                } else if (ch != '\r') {
-                    c->eoh = 0;
-                }
-            }
+        for (struct pbuf *q = p; q && !reply; q = q->next) {
+            reply = feed(c, q->payload, q->len);
         }
     }
     pbuf_free(p);
-    return ERR_OK;
+    return reply ? send_reply(c) : ERR_OK;
 }
 
 // lwIP: periodic callback (POLL_INTERVAL). Drops clients that hang around.

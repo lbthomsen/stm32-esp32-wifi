@@ -24,6 +24,7 @@
 #include "esp_rpc.h"
 #include "esp_host.h"
 #include "pb.h"
+#include "bench.h"
 
 #define WIFI_MODE_STA           1
 #define WIFI_IF_STA             0
@@ -345,6 +346,7 @@ void wifi_sta_rpc_event(uint16_t msg_id, const uint8_t *body, size_t len) {
                 }
             }
         }
+        bench_mark(BENCH_WIFI_JOINED);
         printf("wifi_sta: CONNECTED to \"%s\" on channel %lu\n", ssid, channel);
         last_rssi_tick = HAL_GetTick() - RSSI_PERIOD_MS;  // ask right away
         set_state(WIFI_STA_CONNECTED);
