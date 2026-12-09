@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="770" viewBox="0 0 1000 770">
+<rect x="0" y="0" width="1000" height="770" fill="#ffffff"/>
+<text x="40" y="40" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="26" font-weight="bold" fill="#1f2933" text-anchor="start">STM32 ESP32 WiFi: ESP-Hosted</text>
+<text x="40" y="66" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" fill="#4a5563" text-anchor="start">TCP/IP runs on the STM32 (lwIP). The ESP32 is a Wi-Fi network interface.</text>
+<rect x="40" y="205" width="400" height="470" rx="12" ry="12" fill="#eaf1fb" stroke="#2b5fa8" stroke-width="3"/>
+<text x="240.0" y="237" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#1d3a6b" text-anchor="middle">STM32F407</text>
+<text x="240.0" y="259" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" fill="#4a5563" text-anchor="middle" font-style="italic">no RTOS · HAL superloop</text>
+<rect x="60" y="271" width="360" height="54" rx="6" ry="6" fill="#ffffff" stroke="#2b5fa8" stroke-width="2"/>
+<text x="240.0" y="294" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="middle">Application</text>
+<text x="240.0" y="313" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">http_server.c · daytime.c</text>
+<rect x="60" y="337" width="360" height="54" rx="6" ry="6" fill="#fde3c4" stroke="#d9731a" stroke-width="3"/>
+<text x="240.0" y="360" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="middle">TCP/IP stack (lwIP 2.2.1)</text>
+<text x="240.0" y="379" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">TCP · UDP · IP · DHCP · DNS · ARP</text>
+<rect x="60" y="403" width="174.0" height="54" rx="6" ry="6" fill="#ffffff" stroke="#2b5fa8" stroke-width="2"/>
+<text x="147.0" y="426" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="middle">wifi_netif.c</text>
+<text x="147.0" y="445" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">Ethernet frames</text>
+<rect x="246.0" y="403" width="174.0" height="54" rx="6" ry="6" fill="#ffffff" stroke="#2b5fa8" stroke-width="2"/>
+<text x="333.0" y="426" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="middle">wifi_sta / esp_rpc</text>
+<text x="333.0" y="445" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">Wi-Fi control (RPC)</text>
+<rect x="60" y="469" width="360" height="54" rx="6" ry="6" fill="#ffffff" stroke="#2b5fa8" stroke-width="2"/>
+<text x="240.0" y="492" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="middle">esp_host.c</text>
+<text x="240.0" y="511" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">frames: STA data · RPC · events</text>
+<rect x="60" y="535" width="360" height="54" rx="6" ry="6" fill="#ffffff" stroke="#2b5fa8" stroke-width="2"/>
+<text x="240.0" y="558" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="middle">esp_spi.c</text>
+<text x="240.0" y="577" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">1600 byte frames · IRQ + DMA</text>
+<rect x="60" y="601" width="360" height="54" rx="6" ry="6" fill="#e3e7ec" stroke="#6b7785" stroke-width="2"/>
+<text x="240.0" y="624" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="middle">SPI1 + DMA2</text>
+<text x="240.0" y="643" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">TIM7 · EXTI (handshake, data ready) · EN</text>
+<rect x="560" y="205" width="400" height="470" rx="12" ry="12" fill="#e8f5ee" stroke="#23845a" stroke-width="3"/>
+<text x="760.0" y="237" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#155a3c" text-anchor="middle">ESP32-C3</text>
+<text x="760.0" y="259" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" fill="#4a5563" text-anchor="middle" font-style="italic">ESP-Hosted v3.1.0 · no TCP/IP in the data path</text>
+<rect x="580" y="337" width="360" height="54" rx="6" ry="6" fill="#e3e7ec" stroke="#6b7785" stroke-width="2"/>
+<text x="760.0" y="360" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="middle">Radio</text>
+<text x="760.0" y="379" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">2.4 GHz</text>
+<rect x="580" y="403" width="360" height="54" rx="6" ry="6" fill="#ffffff" stroke="#23845a" stroke-width="2"/>
+<text x="760.0" y="426" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="middle">Wi-Fi driver</text>
+<text x="760.0" y="445" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">802.11 MAC · WPA2 · station</text>
+<rect x="580" y="469" width="174.0" height="54" rx="6" ry="6" fill="#ffffff" stroke="#23845a" stroke-width="2"/>
+<text x="667.0" y="492" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="middle">Data path</text>
+<text x="667.0" y="511" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">frames ↔ Wi-Fi</text>
+<rect x="766.0" y="469" width="174.0" height="54" rx="6" ry="6" fill="#ffffff" stroke="#23845a" stroke-width="2"/>
+<text x="853.0" y="492" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="middle">Control</text>
+<text x="853.0" y="511" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">RPC → esp_wifi API</text>
+<rect x="580" y="535" width="360" height="54" rx="6" ry="6" fill="#ffffff" stroke="#23845a" stroke-width="2"/>
+<text x="760.0" y="558" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="middle">ESP-Hosted core</text>
+<text x="760.0" y="577" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">frame mux · init event</text>
+<rect x="580" y="601" width="360" height="54" rx="6" ry="6" fill="#ffffff" stroke="#23845a" stroke-width="2"/>
+<text x="760.0" y="624" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="middle">SPI slave</text>
+<text x="760.0" y="643" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">full duplex · mode 3</text>
+<ellipse cx="665" cy="148" rx="55" ry="32" fill="#9aa5b1" stroke="#9aa5b1" stroke-width="5"/>
+<ellipse cx="720" cy="128" rx="60" ry="40" fill="#9aa5b1" stroke="#9aa5b1" stroke-width="5"/>
+<ellipse cx="785" cy="134" rx="58" ry="36" fill="#9aa5b1" stroke="#9aa5b1" stroke-width="5"/>
+<ellipse cx="840" cy="150" rx="48" ry="28" fill="#9aa5b1" stroke="#9aa5b1" stroke-width="5"/>
+<ellipse cx="750" cy="156" rx="120" ry="30" fill="#9aa5b1" stroke="#9aa5b1" stroke-width="5"/>
+<ellipse cx="665" cy="148" rx="55" ry="32" fill="#f4f6f8"/>
+<ellipse cx="720" cy="128" rx="60" ry="40" fill="#f4f6f8"/>
+<ellipse cx="785" cy="134" rx="58" ry="36" fill="#f4f6f8"/>
+<ellipse cx="840" cy="150" rx="48" ry="28" fill="#f4f6f8"/>
+<ellipse cx="750" cy="156" rx="120" ry="30" fill="#f4f6f8"/>
+<text x="750" y="136" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">Wi-Fi network</text>
+<text x="750" y="155" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">access point · Internet · browsers</text>
+<line x1="890" y1="337" x2="890" y2="150" stroke="#4a5563" stroke-width="3"/>
+<path d="M 876 132 L 904 132 L 890 152 Z" fill="#4a5563"/>
+<path d="M 864 128 Q 890 106 916 128" fill="none" stroke="#4a5563" stroke-width="2.5"/>
+<path d="M 852 124 Q 890 90 928 124" fill="none" stroke="#4a5563" stroke-width="2.5"/>
+<line x1="420" y1="614.0" x2="580" y2="614.0" stroke="#6b7785" stroke-width="2.5"/>
+<line x1="420" y1="623.0" x2="580" y2="623.0" stroke="#6b7785" stroke-width="2.5"/>
+<line x1="420" y1="632.0" x2="580" y2="632.0" stroke="#6b7785" stroke-width="2.5"/>
+<line x1="420" y1="641.0" x2="580" y2="641.0" stroke="#6b7785" stroke-width="2.5"/>
+<text x="500.0" y="701" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#3d4652" text-anchor="middle">SPI mode 3 · 10.5 MHz · SCK MOSI MISO CS + handshake + data ready + EN</text>
+<text x="500.0" y="719" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#4a5563" text-anchor="middle">Over SPI: Ethernet frames, RPC messages and events in 1600 byte frames</text>
+<rect x="40" y="741" width="26" height="18" rx="3" ry="3" fill="#fde3c4" stroke="#d9731a" stroke-width="2.5"/>
+<text x="76" y="755" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" fill="#1f2933" text-anchor="start">TCP/IP stack</text>
+<rect x="210" y="741" width="26" height="18" rx="3" ry="3" fill="#ffffff" stroke="#2b5fa8" stroke-width="2"/>
+<text x="246" y="755" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" fill="#1f2933" text-anchor="start">STM32 code</text>
+<rect x="360" y="741" width="26" height="18" rx="3" ry="3" fill="#ffffff" stroke="#23845a" stroke-width="2"/>
+<text x="396" y="755" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" fill="#1f2933" text-anchor="start">ESP32 firmware</text>
+<rect x="530" y="741" width="26" height="18" rx="3" ry="3" fill="#e3e7ec" stroke="#6b7785" stroke-width="2"/>
+<text x="566" y="755" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" fill="#1f2933" text-anchor="start">Hardware</text>
+<text x="984" y="756" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#8a94a0" text-anchor="end">© STM32World</text>
+</svg>
