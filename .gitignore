@@ -77,3 +77,4 @@ wifi_secrets.h
 # STM32CubeIDE build output (regenerated from .cproject)
 examples/*/Debug/
 examples/*/Release/
+at_firmware/build_esp32s3/

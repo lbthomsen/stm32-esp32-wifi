@@ -198,6 +198,25 @@ Ping loss at 1400 B was 13 % in the full run and 2.5 % in a repeat (200 pings), 
 link. At 16 KB and 256 KB the S3 is close to the C3; only the 1 MB STM32 → PC transfer was clearly slower, in both S3 runs; the coprocessor configuration differs only in the
 pins and CPU clock, and the two chips were not measured on the same day.
 
+### ESP-AT on the S3 (unofficial build)
+
+ESP-AT has no S3 support; `at_firmware/build_esp32s3.sh` links ESP-AT's ESP32-S2 AT core library into an S3
+build (`firmware/esp32s3_esp_at.bin`). Same wiring, unchanged `sl_mcu_stm32f407_at`, SPI 10.5 MHz. Raw results
+in `bench/results/esp_at_s3_10m5.json` and `esp_at_s3_boot.json`.
+
+| | ESP-AT, C3 (2026-12-09) | ESP-AT, S3 |
+|---|---:|---:|
+| Ping RTT, 56 B (median / p95) | 2.1 / 6.0 ms | 2.1 / 8.4 ms |
+| Ping RTT, 512 B (median / p95) | 2.4 / 6.1 ms | 2.3 / 6.9 ms |
+| Ping RTT, 1400 B (median / p95) | 3.0 / 6.8 ms | 2.6 / 7.6 ms |
+| TCP connect (median) | 3.5 ms | 3.1 ms |
+| HTTP transaction (median) | 35.2 ms | 22.9 ms |
+| TCP STM32 → PC, 16 KB / 256 KB / 1 MB | 0.68 / 0.44 / 0.39 Mbit/s | 1.05 / 0.47 / 0.55 Mbit/s |
+| TCP PC → STM32, 16 KB / 256 KB / 1 MB | 1.49 / 1.98 / 2.10 Mbit/s | 2.05 / 2.53 / 2.76 Mbit/s |
+| Boot to IP (median of 5) | 2.36 s | 1.63 s |
+| Failed transfers | 5 of about 45 large STM32 → PC that day | 0 of 30 |
+| SPI errors counted | 0 | 1 (no failed transfer) |
+
 ## Reproducing
 
 1. Put the bench in the wanted mode (README, "Switching between the examples").

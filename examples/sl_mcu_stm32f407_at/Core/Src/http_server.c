@@ -197,7 +197,7 @@ static void build_status_page(void) {
     add_row("Uptime", "%lu d %02lu:%02lu:%02lu", up / 86400, up / 3600 % 24, up / 60 % 60, up % 60);
     add_row("Wi-Fi", "%s, %d dBm", wifi_at_get_ssid(), wifi_at_get_rssi());
     add_row("IP", "%s", wifi_at_get_ip());
-    add_row("Host", "STM32F407 (no RTOS), ESP32-C3 running ESP-AT over SPI");
+    add_row("Host", "STM32F407 (no RTOS), ESP32 running ESP-AT over SPI");
     add_row("SPI", "%lu transactions, %lu bytes in, %lu bytes out",
             spi->transactions, spi->rx_bytes, spi->tx_bytes);
     add_row("SPI errors", "seq %lu, len %lu, spi %lu, overflow %lu (stale status skipped %lu)",

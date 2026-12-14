@@ -61,7 +61,7 @@ STM32F407VET6 (the same STM32 build runs with either; see "Moving from the C3 to
 - Link supervision: the host notices a coprocessor restart or a silent coprocessor (probe after 10 s
   without traffic), resets it through EN and reconnects.
 
-ESP-AT (`sl_mcu_stm32f407_at`), same boards, ESP-AT v5.0.1.0 on the C3:
+ESP-AT (`sl_mcu_stm32f407_at`), same boards, ESP-AT v5.0.1.0 on the C3 or the S3 (the S3 build is unofficial, see below):
 
 - SPI link (half duplex, handshake), AT commands, modem sleep off, DHCP hostname, join
 - Interrupt-driven SPI: the handshake interrupt and SPI DMA completions run every transfer, the
@@ -79,18 +79,21 @@ on the backplane alone, it boots and completes the host handshake, but its brown
 it as soon as the radio starts (`rst:0xf (BROWNOUT_RST)` at `phy_init`), even with the brownout
 detector disabled in software and the TX power capped at 10 dBm.
 
-ESP-AT doesn't support the ESP32-S3, so `sl_mcu_stm32f407_at` needs the C3. ESP-AT is built from
-source except its AT command core, which comes as a closed library per chip
-(`esp_at/components/at/lib/lib<chip>_at_core.a`). v5.0.1.0 has it for the ESP32, S2, C2, C3, C5, C6
-and C61, but not the S3, and ESP-AT's README says the S3 won't be supported. The S3's SPI slave
-hardware itself would do (it's the same SPI slave HD peripheral as on the C3).
+ESP-AT doesn't officially support the ESP32-S3. ESP-AT is built from source except its AT command
+core, which comes as a closed library per chip (`esp_at/components/at/lib/lib<chip>_at_core.a`).
+No ESP-AT version has an S3 library (checked up to master of 2026-12-10), and ESP-AT's README says the
+S3 won't be supported. The S2 has the same Xtensa LX7 core, though, and `at_firmware/build_esp32s3.sh`
+links the S2 library into an S3 build. That works: tested on 2026-12-14 with the unchanged
+`sl_mcu_stm32f407_at` (join, DHCP, ping, status page, NIST time, the full benchmark). It is not
+something Espressif supports, the BLE commands are missing (the S2 has no Bluetooth, so its library
+has none), and it runs single core like the S2.
 
 ## Layout
 
 ```text
 coprocessor/                      ESP-IDF project: ESP-Hosted coprocessor firmware (S3 and C3)
-at_firmware/                      build script and settings for the ESP-AT firmware (C3, SPI)
-firmware/                         prebuilt single images (C3: ESP-Hosted and ESP-AT; S3: ESP-Hosted)
+at_firmware/                      build scripts and settings for the ESP-AT firmware (C3 and S3, SPI)
+firmware/                         prebuilt single images (ESP-Hosted and ESP-AT, C3 and S3)
 esp_hosted/                       submodule: ESP-Hosted v3.1.0 (ESP side only)
 esp_at/                           submodule: ESP-AT v5.0.1.0
 lwip/                             submodule: lwIP STABLE-2_2_1_RELEASE (STM32 side, _hosted only)
@@ -209,6 +212,22 @@ at_firmware/build.sh
 at_firmware/build.sh flash /dev/ttyACM0
 ```
 
+For the S3 (unofficial, links ESP-AT's ESP32-S2 core library; see "Status"), after `build.sh` has run
+once (it clones the ESP-IDF that both use):
+
+```bash
+at_firmware/build_esp32s3.sh
+```
+
+```bash
+at_firmware/build_esp32s3.sh flash /dev/ttyACM0
+```
+
+It builds in a patched copy of `esp_at` (`at_firmware/build_esp32s3/`, git-ignored), so the
+submodule stays clean. The module settings are in `at_firmware/module_esp32s3-spi/`: ESP-AT's S2
+defaults with the S3 target, AT over SPI and the S3 pins of the ESP-Hosted wiring (SCLK 12, MOSI 11,
+MISO 13, CS 10, handshake 17), so the jumpers don't move between the examples on the S3 either.
+
 ESP-AT's SPI pins for the C3 (SCLK 6, MOSI 7, MISO 2, CS 10, handshake 3) are the same as in the
 wiring table below, so the jumpers don't move between the two examples. ESP-AT doesn't use the data
 ready line.
@@ -224,10 +243,10 @@ the bootloader, partition table and application:
 | `firmware/esp32c3_esp_hosted.bin` | ESP-Hosted v3.1.0 coprocessor (`coprocessor/`, ESP-IDF v6.2) | `sl_mcu_stm32f407_hosted` |
 | `firmware/esp32c3_esp_at.bin`     | ESP-AT v5.0.1.0, ESP32C3-SPI with `at_firmware/module_cfg` | `sl_mcu_stm32f407_at`     |
 | `firmware/esp32s3_esp_hosted.bin` | ESP-Hosted v3.1.0 coprocessor (`coprocessor/`, ESP-IDF v6.2) | `sl_mcu_stm32f407_hosted` |
+| `firmware/esp32s3_esp_at.bin`     | ESP-AT v5.0.1.0 with the S2 AT core, `at_firmware/build_esp32s3.sh` (unofficial) | `sl_mcu_stm32f407_at` |
 
 All use the pins in the wiring table and a 4 MB flash (fine on bigger flash chips). Debian's packaged
-esptool lacks the S3 flasher stub; use the one from pip or ESP-IDF (`python -m esptool` after `export.sh`). There is no
-ESP-AT image for the S3, because ESP-AT doesn't support it.
+esptool lacks the S3 flasher stub; use the one from pip or ESP-IDF (`python -m esptool` after `export.sh`).
 
 ```bash
 esptool.py --chip esp32c3 -p /dev/ttyACM1 write-flash 0x0 firmware/esp32c3_esp_hosted.bin
@@ -239,6 +258,10 @@ esptool.py --chip esp32c3 -p /dev/ttyACM1 write-flash 0x0 firmware/esp32c3_esp_a
 
 ```bash
 esptool.py --chip esp32s3 -p /dev/ttyACM1 write-flash 0x0 firmware/esp32s3_esp_hosted.bin
+```
+
+```bash
+esptool.py --chip esp32s3 -p /dev/ttyACM1 write-flash 0x0 firmware/esp32s3_esp_at.bin
 ```
 
 They were made from the builds above with:
@@ -253,6 +276,10 @@ cd coprocessor/build_esp32s3 && esptool.py --chip esp32s3 merge-bin -o ../../fir
 
 ```bash
 cp esp_at/build/factory/factory_ESP32C3-SPI_unfilled.bin firmware/esp32c3_esp_at.bin
+```
+
+```bash
+cp at_firmware/build_esp32s3/build/factory/factory_ESP32S3-SPI_unfilled.bin firmware/esp32s3_esp_at.bin
 ```
 
 ## Switching between the examples
@@ -317,8 +344,9 @@ GPIO10 to 13 are the S3's SPI2 (FSPI) IO MUX pins. None of the S3 pins is a stra
 46), a USB pin (19, 20) or a flash/PSRAM pin (26 to 37). Use the S3's native USB port (USB-Serial-JTAG)
 for flashing and the log, as on the C3.
 
-Then halt the STM32, flash the S3 and restart the STM32. The STM32 build doesn't change; it reports the
-chip it finds (`coprocessor firmware 3.1.0 on esp32s3`, and on the status page).
+Then halt the STM32, flash the S3 and restart the STM32. Neither STM32 build changes. ESP-Hosted reports
+the chip it finds (`coprocessor firmware 3.1.0 on esp32s3`, and on the status page). For ESP-AT flash
+`firmware/esp32s3_esp_at.bin` and `sl_mcu_stm32f407_at` instead (data ready isn't used).
 
 ```bash
 openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "adapter speed 1000" -c "init; halt; exit"
@@ -333,23 +361,26 @@ openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "adapter speed 1000" -
 ```
 
 Tested on 2026-12-14 with an ESP32-S3 board (8 MB flash, 2 MB embedded PSRAM, chip rev v0.1) and the
-unchanged `sl_mcu_stm32f407_hosted`: link up on the first try, the 300 us handshake settle time works
-for the S3 too, 0 SPI errors over the whole benchmark, DHCP, ping, status page and NIST time all fine.
-Benchmark at 10.5 MHz (same scripts as `docs/benchmark.md`, C3 numbers from there):
+unchanged STM32 examples. ESP-Hosted: link up on the first try, the 300 us handshake settle time works
+for the S3 too, 0 SPI errors over the whole benchmark. ESP-AT (S2 core): link up on the first try, also
+from an erased flash. Both: DHCP, ping, status page and NIST time fine. Benchmark at 10.5 MHz (same
+scripts as `docs/benchmark.md`, C3 numbers from there):
 
-| | ESP32-C3 | ESP32-S3 |
-|---|---:|---:|
-| Ping RTT, 56 B (median / p95) | 5.3 / 8.9 ms | 5.5 / 10.6 ms |
-| Ping RTT, 1400 B (median / p95) | 6.2 / 9.8 ms | 6.2 / 14.4 ms |
-| HTTP transaction, `GET /bench/tx?n=0` (median) | 18.5 ms | 19.9 ms |
-| TCP STM32 → PC, 1 MB (median) | 1.91 Mbit/s | 1.16 to 1.44 Mbit/s |
-| TCP PC → STM32, 1 MB (median) | 4.72 Mbit/s | 4.42 to 4.63 Mbit/s |
-| Boot to IP (median of 5) | 3.79 s | 3.78 s |
-| SPI errors / failed transfers | 0 / 0 | 0 / 0 |
+| | ESP-Hosted, C3 | ESP-Hosted, S3 | ESP-AT, C3 | ESP-AT, S3 |
+|---|---:|---:|---:|---:|
+| Ping RTT, 56 B (median / p95) | 5.3 / 8.9 ms | 5.5 / 10.6 ms | 2.1 / 6.0 ms | 2.1 / 8.4 ms |
+| Ping RTT, 1400 B (median / p95) | 6.2 / 9.8 ms | 6.2 / 14.4 ms | 3.0 / 6.8 ms | 2.6 / 7.6 ms |
+| HTTP transaction, `GET /bench/tx?n=0` (median) | 18.5 ms | 19.9 ms | 35.2 ms | 22.9 ms |
+| TCP STM32 → PC, 1 MB (median) | 1.91 Mbit/s | 1.16 to 1.44 Mbit/s | 0.39 Mbit/s | 0.55 Mbit/s |
+| TCP PC → STM32, 1 MB (median) | 4.72 Mbit/s | 4.42 to 4.63 Mbit/s | 2.10 Mbit/s | 2.76 Mbit/s |
+| Boot to IP (median of 5) | 3.79 s | 3.78 s | 2.36 s | 1.63 s |
+| Failed transfers | 0 | 0 | 5 of about 45 large STM32 → PC that day | 0 of 30 |
 
-The S3 is about the same as the C3 except STM32 → PC, which was slower in both S3 runs. The
-coprocessor settings are identical apart from the pins and the CPU clock (S3 240 MHz, C3 160 MHz),
-and the C3 was measured on a different day, so part of the gap may be the radio environment.
+ESP-Hosted on the S3 is about the same as on the C3 except STM32 → PC, which was slower in both S3
+runs. The coprocessor settings are identical apart from the pins and the CPU clock (S3 240 MHz, C3
+160 MHz), and the C3 was measured on a different day, so part of the gap may be the radio environment.
+ESP-AT on the S3 is faster than on the C3 in every throughput figure and boots faster. It had one SPI
+error counted during the run (no failed transfer).
 
 ## ESP boot log
 
