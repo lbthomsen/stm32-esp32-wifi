@@ -2,6 +2,8 @@
 # ESP-AT has no S3 module; this is module_esp32s2_default with the target set to the S3 and our
 # changes at the end. The S2 build is single core, and so is this one (the S2 AT core library
 # is linked, which was built for a single core FreeRTOS).
+# Keep the CPU at the S2's 160 MHz: with the S2 core library, 80 MHz and 240 MHz both gave ESP-AT
+# SPI sequence errors and failed transfers under load (tested 2026-12-14); 160 MHz gave none.
 
 # The Optimized Configuration
 # Do NOT edit unless you know exactly what you are doing
