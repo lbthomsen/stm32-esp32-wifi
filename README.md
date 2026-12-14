@@ -79,8 +79,11 @@ on the backplane alone, it boots and completes the host handshake, but its brown
 it as soon as the radio starts (`rst:0xf (BROWNOUT_RST)` at `phy_init`), even with the brownout
 detector disabled in software and the TX power capped at 10 dBm.
 
-ESP-AT doesn't support the ESP32-S3 (ESP-AT's README says so, and its SPI interface is only built for
-the C2, C3, C5 and C6), so `sl_mcu_stm32f407_at` needs the C3.
+ESP-AT doesn't support the ESP32-S3, so `sl_mcu_stm32f407_at` needs the C3. ESP-AT is built from
+source except its AT command core, which comes as a closed library per chip
+(`esp_at/components/at/lib/lib<chip>_at_core.a`). v5.0.1.0 has it for the ESP32, S2, C2, C3, C5, C6
+and C61, but not the S3, and ESP-AT's README says the S3 won't be supported. The S3's SPI slave
+hardware itself would do (it's the same SPI slave HD peripheral as on the C3).
 
 ## Layout
 
