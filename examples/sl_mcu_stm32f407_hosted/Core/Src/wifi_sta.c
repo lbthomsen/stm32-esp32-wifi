@@ -59,6 +59,7 @@ static wifi_sta_state_t state;
 static const char *sta_ssid;        // credentials from wifi_secrets.h
 static const char *sta_password;
 static uint8_t mac[6];
+static char cp_target[16];          // coprocessor chip, e.g. "esp32s3" (from the firmware version reply)
 static uint8_t cp_up;               // the coprocessor's RPC init event has arrived
 static uint8_t scan_done;           // scan done event seen
 static uint32_t retry_tick;         // RETRY_WAIT: go to retry_state after retry_delay
@@ -161,7 +162,7 @@ static void on_fw_version(esp_rpc_status_t status, uint16_t msg_id, const uint8_
         return;
     }
     uint32_t v[5] = { 0 };
-    char target[16] = { 0 };
+    char target[sizeof(cp_target)] = { 0 };
     pb_reader_t r;
     pb_field_t f;
     pb_reader_init(&r, body, len);
@@ -173,6 +174,7 @@ static void on_fw_version(esp_rpc_status_t status, uint16_t msg_id, const uint8_
         }
     }
     printf("wifi_sta: coprocessor firmware %lu.%lu.%lu on %s\n", v[2], v[3], v[4], target);
+    memcpy(cp_target, target, sizeof(cp_target));
     set_state(WIFI_STA_SET_MODE);
 }
 
@@ -512,6 +514,10 @@ const uint8_t* wifi_sta_get_mac(void) {
 
 const char* wifi_sta_get_ssid(void) {
     return sta_ssid;
+}
+
+const char* wifi_sta_get_cp_target(void) {
+    return cp_target;
 }
 
 int wifi_sta_get_rssi(void) {

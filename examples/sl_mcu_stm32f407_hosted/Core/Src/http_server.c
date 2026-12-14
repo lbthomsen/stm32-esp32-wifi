@@ -82,10 +82,26 @@ static void add_row(const char *name, const char *fmt, ...) {
 }
 
 // The HTML status page, into body. Plain HTML with a 10 s auto-refresh.
+// "esp32s3" -> "ESP32-S3"; "the ESP" until the coprocessor has reported its chip.
+static const char* chip_name(char *buf, size_t size) {
+    const char *t = wifi_sta_get_cp_target();
+    if (strncmp(t, "esp32", 5) != 0) {
+        return "the ESP";
+    }
+    size_t n = (size_t) snprintf(buf, size, "ESP32%s%s", t[5] ? "-" : "", t + 5);
+    for (size_t i = 6; i < n && i < size; i++) {
+        if (buf[i] >= 'a' && buf[i] <= 'z') {
+            buf[i] = (char) (buf[i] - 'a' + 'A');
+        }
+    }
+    return buf;
+}
+
 static void build_status_page(void) {
     uint32_t up = HAL_GetTick() / 1000;
     uint32_t now;
     char when[24];
+    char chip[16];
     uint32_t ip = wifi_netif_get_ip();
     const daytime_stats_t *dt = daytime_get_stats();
     const esp_spi_stats_t *spi = esp_spi_get_stats();
@@ -111,7 +127,7 @@ static void build_status_page(void) {
     add_row("Uptime", "%lu d %02lu:%02lu:%02lu", up / 86400, up / 3600 % 24, up / 60 % 60, up % 60);
     add_row("Wi-Fi", "%s, %d dBm", wifi_sta_get_ssid(), wifi_sta_get_rssi());
     add_row("IP", "%lu.%lu.%lu.%lu", ip & 0xff, (ip >> 8) & 0xff, (ip >> 16) & 0xff, ip >> 24);
-    add_row("Host", "STM32F407 (no RTOS, lwIP), ESP32-C3 running ESP-Hosted over SPI");
+    add_row("Host", "STM32F407 (no RTOS, lwIP), %s running ESP-Hosted over SPI", chip_name(chip, sizeof(chip)));
     add_row("SPI", "%lu transactions, %lu frames in, %lu frames out",
             spi->transactions, spi->rx_frames, spi->tx_frames);
     add_row("SPI errors", "checksum %lu, header %lu, spi %lu",

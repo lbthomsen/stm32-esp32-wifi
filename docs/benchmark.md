@@ -176,6 +176,28 @@ queues. The ESP-AT example's RAM is mostly the SPI rings and DMA buffers (4 × 4
 - ESP-Hosted `http_server.c`: the connection's idle timer now restarts on every ACK, so a long reply isn't cut off
   after 5 s.
 
+## ESP32-S3 (2026-12-14)
+
+The same `sl_mcu_stm32f407_hosted` build with an ESP32-S3 running `firmware/esp32s3_esp_hosted.bin` instead
+of the C3 (wiring in the README, "Moving from the C3 to the S3"). SPI 10.5 MHz, RSSI -41 dBm. Full run plus a
+second throughput-only run; raw results in `bench/results/esp_hosted_s3_10m5.json` and `esp_hosted_s3_boot.json`.
+
+| | ESP-Hosted, C3 (2026-12-09) | ESP-Hosted, S3 |
+|---|---:|---:|
+| Ping RTT, 56 B (median / p95) | 5.3 / 8.9 ms | 5.5 / 10.6 ms |
+| Ping RTT, 512 B (median / p95) | 5.6 / 9.3 ms | 5.7 / 11.4 ms |
+| Ping RTT, 1400 B (median / p95) | 6.2 / 9.8 ms | 6.2 / 14.4 ms |
+| TCP connect (median) | 5.5 ms | 5.9 ms |
+| HTTP transaction (median) | 18.5 ms | 19.9 ms |
+| TCP STM32 → PC, 16 KB / 256 KB / 1 MB | 2.52 / 1.35 / 1.91 Mbit/s | 2.06-2.47 / 1.19-1.20 / 1.16-1.44 Mbit/s |
+| TCP PC → STM32, 16 KB / 256 KB / 1 MB | 3.10 / 5.71 / 4.72 Mbit/s | 2.88-3.00 / 3.55-5.41 / 4.42-4.63 Mbit/s |
+| Boot to IP (median of 5) | 3.79 s | 3.78 s |
+| SPI errors, failed transfers | 0, 0 | 0, 0 |
+
+Ping loss at 1400 B was 13 % in the full run and 2.5 % in a repeat (200 pings), so that was the air, not the
+link. At 16 KB and 256 KB the S3 is close to the C3; only the 1 MB STM32 → PC transfer was clearly slower, in both S3 runs; the coprocessor configuration differs only in the
+pins and CPU clock, and the two chips were not measured on the same day.
+
 ## Reproducing
 
 1. Put the bench in the wanted mode (README, "Switching between the examples").

@@ -40,6 +40,7 @@ wifi_sta_state_t wifi_sta_get_state(void);
 // Station MAC address (valid once the sequence is past GET_MAC).
 const uint8_t* wifi_sta_get_mac(void);
 const char* wifi_sta_get_ssid(void);
+const char* wifi_sta_get_cp_target(void);   // e.g. "esp32s3", "" until known
 int wifi_sta_get_rssi(void);     // dBm of the AP we're connected to, 0 if unknown
 
 // Hook for esp_host: RPC events from the coprocessor

@@ -45,7 +45,8 @@ Both examples on the same bench (ESP32-C3, SPI at 10.5 MHz). Full results, metho
 
 ## Status
 
-ESP-Hosted (`sl_mcu_stm32f407_hosted`), tested with an ESP32-C3 (YD-ESP32-C3) and an STM32F407VET6:
+ESP-Hosted (`sl_mcu_stm32f407_hosted`), tested with an ESP32-C3 (YD-ESP32-C3) or an ESP32-S3 and an
+STM32F407VET6 (the same STM32 build runs with either; see "Moving from the C3 to the S3"):
 
 - SPI link with the coprocessor reset by the host, and the ESP-Hosted init handshake (RPC v2)
 - RPC: firmware version, MAC, Wi-Fi mode, start, scan, connect, Wi-Fi events
@@ -78,13 +79,15 @@ on the backplane alone, it boots and completes the host handshake, but its brown
 it as soon as the radio starts (`rst:0xf (BROWNOUT_RST)` at `phy_init`), even with the brownout
 detector disabled in software and the TX power capped at 10 dBm.
 
-The ESP32-S3 coprocessor firmware builds and boots but hasn't been tested with the STM32 host yet.
+ESP-AT doesn't support the ESP32-S3 (ESP-AT's README says so, and its SPI interface is only built for
+the C2, C3, C5 and C6), so `sl_mcu_stm32f407_at` needs the C3.
 
 ## Layout
 
 ```text
 coprocessor/                      ESP-IDF project: ESP-Hosted coprocessor firmware (S3 and C3)
 at_firmware/                      build script and settings for the ESP-AT firmware (C3, SPI)
+firmware/                         prebuilt single images (C3: ESP-Hosted and ESP-AT; S3: ESP-Hosted)
 esp_hosted/                       submodule: ESP-Hosted v3.1.0 (ESP side only)
 esp_at/                           submodule: ESP-AT v5.0.1.0
 lwip/                             submodule: lwIP STABLE-2_2_1_RELEASE (STM32 side, _hosted only)
@@ -165,6 +168,11 @@ idf.py -B build_esp32s3 -D SDKCONFIG=sdkconfig.esp32s3 -p /dev/ttyACM1 build fla
 
 On the S3 (chip rev v0.1, USB on the JTAG port) the automatic reset after flashing can leave the
 chip in download mode (`boot:0x0 ... waiting for download`). Press RST and use `monitor --no-reset`.
+With the STM32 host running this doesn't matter, because the host resets the S3 through EN.
+
+The S3 image header says 4 MB (`CONFIG_ESPTOOLPY_FLASHSIZE_4MB` in `sdkconfig.defaults`), even on
+the 8 MB board used here. The firmware and partition table fit in 4 MB and the rest of the flash is
+simply unused, so the same image also runs on 4 MB S3 modules. PSRAM isn't used.
 
 ### Notes
 
@@ -202,9 +210,9 @@ ESP-AT's SPI pins for the C3 (SCLK 6, MOSI 7, MISO 2, CS 10, handshake 3) are th
 wiring table below, so the jumpers don't move between the two examples. ESP-AT doesn't use the data
 ready line.
 
-## Prebuilt ESP32-C3 firmware
+## Prebuilt ESP32 firmware
 
-`firmware/` has both C3 firmwares as single images, so the ESP side can be flashed without building
+`firmware/` has the coprocessor firmwares as single images, so the ESP side can be flashed without building
 anything (only `esptool.py`, e.g. `pip install esptool`). Each image starts at offset 0 and contains
 the bootloader, partition table and application:
 
@@ -212,8 +220,11 @@ the bootloader, partition table and application:
 | :-------------------------------- | :----------------------------------------- | :------------------------ |
 | `firmware/esp32c3_esp_hosted.bin` | ESP-Hosted v3.1.0 coprocessor (`coprocessor/`, ESP-IDF v6.2) | `sl_mcu_stm32f407_hosted` |
 | `firmware/esp32c3_esp_at.bin`     | ESP-AT v5.0.1.0, ESP32C3-SPI with `at_firmware/module_cfg` | `sl_mcu_stm32f407_at`     |
+| `firmware/esp32s3_esp_hosted.bin` | ESP-Hosted v3.1.0 coprocessor (`coprocessor/`, ESP-IDF v6.2) | `sl_mcu_stm32f407_hosted` |
 
-Both use the pins in the wiring table and a 4 MB flash.
+All use the pins in the wiring table and a 4 MB flash (fine on bigger flash chips). Debian's packaged
+esptool lacks the S3 flasher stub; use the one from pip or ESP-IDF (`python -m esptool` after `export.sh`). There is no
+ESP-AT image for the S3, because ESP-AT doesn't support it.
 
 ```bash
 esptool.py --chip esp32c3 -p /dev/ttyACM1 write-flash 0x0 firmware/esp32c3_esp_hosted.bin
@@ -223,10 +234,18 @@ esptool.py --chip esp32c3 -p /dev/ttyACM1 write-flash 0x0 firmware/esp32c3_esp_h
 esptool.py --chip esp32c3 -p /dev/ttyACM1 write-flash 0x0 firmware/esp32c3_esp_at.bin
 ```
 
+```bash
+esptool.py --chip esp32s3 -p /dev/ttyACM1 write-flash 0x0 firmware/esp32s3_esp_hosted.bin
+```
+
 They were made from the builds above with:
 
 ```bash
 cd coprocessor/build_esp32c3 && esptool.py --chip esp32c3 merge-bin -o ../../firmware/esp32c3_esp_hosted.bin @flash_args
+```
+
+```bash
+cd coprocessor/build_esp32s3 && esptool.py --chip esp32s3 merge-bin -o ../../firmware/esp32s3_esp_hosted.bin @flash_args
 ```
 
 ```bash
@@ -274,6 +293,60 @@ firmware have to match: ESP-Hosted on the C3 with `sl_mcu_stm32f407_hosted`, ESP
 Tested on 2026-11-19: ESP-Hosted to ESP-AT and back, with and without an erase. Each time the
 link came up on the first try (0 SPI errors, ping and the status page answered, NIST time synced).
 The ESP port number can change after a flash; `/dev/serial/by-id/` has stable names.
+
+## Moving from the C3 to the S3
+
+Only the ESP end of each wire moves; the STM32 side stays as it is. CS, data ready and EN keep the same
+names, so four wires change GPIO number:
+
+| Signal     | STM32F407 | ESP32-C3 | ESP32-S3   |
+| :--------- | :-------: | :------: | :--------: |
+| SCK        | PA5       | GPIO6    | **GPIO12** |
+| MOSI       | PA7       | GPIO7    | **GPIO11** |
+| MISO       | PA6       | GPIO2    | **GPIO13** |
+| Handshake  | PC4       | GPIO3    | **GPIO17** |
+| CS         | PA4       | GPIO10   | GPIO10     |
+| Data ready | PC5       | GPIO4    | GPIO4      |
+| Reset      | PA3       | EN       | EN (RST)   |
+| 3V3, GND   |           | 3V3, GND | 3V3, GND   |
+
+GPIO10 to 13 are the S3's SPI2 (FSPI) IO MUX pins. None of the S3 pins is a strapping pin (0, 3, 45,
+46), a USB pin (19, 20) or a flash/PSRAM pin (26 to 37). Use the S3's native USB port (USB-Serial-JTAG)
+for flashing and the log, as on the C3.
+
+Then halt the STM32, flash the S3 and restart the STM32. The STM32 build doesn't change; it reports the
+chip it finds (`coprocessor firmware 3.1.0 on esp32s3`, and on the status page).
+
+```bash
+openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "adapter speed 1000" -c "init; halt; exit"
+```
+
+```bash
+esptool.py --chip esp32s3 -p /dev/ttyACM1 write-flash 0x0 firmware/esp32s3_esp_hosted.bin
+```
+
+```bash
+openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "adapter speed 1000" -c "program examples/sl_mcu_stm32f407_hosted/Debug/sl_mcu_stm32f407_hosted.elf verify reset exit"
+```
+
+Tested on 2026-12-14 with an ESP32-S3 board (8 MB flash, 2 MB embedded PSRAM, chip rev v0.1) and the
+unchanged `sl_mcu_stm32f407_hosted`: link up on the first try, the 300 us handshake settle time works
+for the S3 too, 0 SPI errors over the whole benchmark, DHCP, ping, status page and NIST time all fine.
+Benchmark at 10.5 MHz (same scripts as `docs/benchmark.md`, C3 numbers from there):
+
+| | ESP32-C3 | ESP32-S3 |
+|---|---:|---:|
+| Ping RTT, 56 B (median / p95) | 5.3 / 8.9 ms | 5.5 / 10.6 ms |
+| Ping RTT, 1400 B (median / p95) | 6.2 / 9.8 ms | 6.2 / 14.4 ms |
+| HTTP transaction, `GET /bench/tx?n=0` (median) | 18.5 ms | 19.9 ms |
+| TCP STM32 → PC, 1 MB (median) | 1.91 Mbit/s | 1.16 to 1.44 Mbit/s |
+| TCP PC → STM32, 1 MB (median) | 4.72 Mbit/s | 4.42 to 4.63 Mbit/s |
+| Boot to IP (median of 5) | 3.79 s | 3.78 s |
+| SPI errors / failed transfers | 0 / 0 | 0 / 0 |
+
+The S3 is about the same as the C3 except STM32 → PC, which was slower in both S3 runs. The
+coprocessor settings are identical apart from the pins and the CPU clock (S3 240 MHz, C3 160 MHz),
+and the C3 was measured on a different day, so part of the gap may be the radio environment.
 
 ## ESP boot log
 
