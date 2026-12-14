@@ -12,6 +12,17 @@
 #include "esp_check.h"
 #include "driver/gpio.h"
 #include "driver/rmt_tx.h"
+#include "esp_system.h"
+#include <string.h>
+#if CONFIG_CP_BROWNOUT_RESET_OFF
+#include "hal/brownout_ll.h"
+#include "esp_attr.h"
+
+/* Reset log in RTC memory (kept over every reset except power-on), read over
+ * JTAG: count, then the last 16 reset reasons (esp_reset_reason_t). */
+RTC_NOINIT_ATTR uint32_t cp_reset_log[18];
+#define CP_RESET_LOG_MAGIC 0x52535431u
+#endif
 
 static const char *TAG = "coprocessor";
 
@@ -61,7 +72,20 @@ static void rgb_led_off(void)
 
 void app_main(void)
 {
-    ESP_LOGI(TAG, "ESP-Hosted coprocessor starting");
+#if CONFIG_CP_BROWNOUT_RESET_OFF
+    /* the bootloader armed the analog brownout reset; ESP_BROWNOUT_DET=n
+     * doesn't disarm it on the S3/C3 */
+    brownout_ll_ana_reset_enable(false);
+    brownout_ll_bod_enable(false);
+    ESP_LOGW(TAG, "all brownout resets off (power testing build)");
+    if (cp_reset_log[0] != CP_RESET_LOG_MAGIC) {
+        memset(cp_reset_log, 0, sizeof(cp_reset_log));
+        cp_reset_log[0] = CP_RESET_LOG_MAGIC;
+    }
+    cp_reset_log[2 + cp_reset_log[1] % 16] = esp_reset_reason();
+    cp_reset_log[1]++;
+#endif
+    ESP_LOGI(TAG, "ESP-Hosted coprocessor starting, reset reason %d", (int)esp_reset_reason());
 
     /* Initialize NVS */
     esp_err_t ret = nvs_flash_init();

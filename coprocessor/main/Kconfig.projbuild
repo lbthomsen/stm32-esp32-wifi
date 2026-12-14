@@ -9,4 +9,15 @@ menu "Coprocessor board"
             reset. If set, the firmware sends it an "off" frame at boot and then
             holds the data line low.
 
+    config CP_BROWNOUT_RESET_OFF
+        bool "Turn off all brownout resets (power testing only)"
+        depends on !ESP_BROWNOUT_DET
+        default n
+        help
+            With ESP_BROWNOUT_DET off, the S3 and C3 still have the analog
+            brownout reset that the bootloader always enables. This turns it off
+            too, early in app_main, so a supply dip no longer resets the chip.
+            For finding out whether resets are brownouts. Not for normal use:
+            below the brownout level the flash and RF can misbehave.
+
 endmenu
