@@ -97,6 +97,12 @@ firmware/                         prebuilt single images (ESP-Hosted and ESP-AT,
 esp_hosted/                       submodule: ESP-Hosted v3.1.0 (ESP side only)
 esp_at/                           submodule: ESP-AT v5.0.1.0
 lwip/                             submodule: lwIP STABLE-2_2_1_RELEASE (STM32 side, _hosted only)
+src/                              host library, shared by the examples (symlinked into each project)
+  port/wifi_port.h                  the platform interface: everything chip specific goes through it
+  port/stm32/                       STM32 HAL port (SPI + DMA, EXTI, TIM7, DWT)
+  esp_hosted/                       ESP-Hosted host stack (SPI transport, RPC, station, lwIP netif)
+  esp_at/                           ESP-AT host stack (SPI transport, AT client, station and links)
+  common/                           boot timing and benchmark helpers
 examples/sl_mcu_stm32f407_hosted  STM32CubeIDE project, STM32F407 host (ESP-Hosted, lwIP on the STM32)
 examples/sl_mcu_stm32f407_at      STM32CubeIDE project, STM32F407 host (ESP-AT over SPI, TCP/IP on the ESP)
 bench/                            PC-side benchmark scripts and raw results (docs/benchmark.md)
@@ -523,8 +529,11 @@ STM32CubeIDE projects for the STM32F407VET6. Both use the same pins.
 ### Building
 
 Open the `examples` folder as the workspace in STM32CubeIDE (tested with 2.2.0) and build
-`sl_mcu_stm32f407_hosted` or `sl_mcu_stm32f407_at`. In `_hosted`, lwIP comes into the project through
-a symlink, `lwip -> ../../lwip/src`, so the submodules must be checked out.
+`sl_mcu_stm32f407_hosted` or `sl_mcu_stm32f407_at`. The host library comes into each project through
+a symlink, `src -> ../../src`, so both projects edit the same files. Each project compiles `src/`
+except the other stack (`_hosted` excludes `src/esp_at`, `_at` excludes `src/esp_hosted`). In
+`_hosted`, lwIP comes in the same way, `lwip -> ../../lwip/src`, so the submodules must be checked out.
+On Windows, git needs symlinks enabled (`git config core.symlinks true`, Developer Mode on).
 
 The Wi-Fi credentials are not in git. Create `Core/Inc/wifi_secrets.h` in each project:
 
@@ -556,7 +565,30 @@ invalid mode value - communication failure"; 1 MHz works with all of them.
 
 The log goes to USART1 (PA9/PA10) at 921600 baud.
 
+### Code: the host library (`src/`)
+
+The library is plain C11 without MCU headers, an RTOS or `malloc`. Everything chip specific goes
+through `src/port/wifi_port.h`: milliseconds and a fast counter, masking interrupts, a unique ID, and
+the SPI link to the ESP (start a DMA transfer, CS, EN, read HS and DR, a one-shot timer). The port
+reports HS and DR edges, the timer and finished transfers as events from interrupt context. A port
+is one C file plus an init function the application calls before the library's init:
+
+| File                              | What it does                                                     |
+| :-------------------------------- | :--------------------------------------------------------------- |
+| `port/wifi_port.h`                | The interface every port implements                              |
+| `port/stm32/wifi_port_stm32.c`    | STM32 HAL port: SPI1 with DMA2 streams 0/3, EXTI for HS/DR, TIM7 one-shot, DWT counter, UID |
+| `common/bench.c`                  | Boot timing marks and the benchmark helpers used by both examples |
+
+The STM32 port takes the pins from the CubeMX `main.h` names (`SPI1_CS`, `SPI1_HS`, `SPI1_DR`,
+`SPI1_RST`) and the SPI handle from `wifi_port_stm32_init(&hspi1)`. A port for another MCU (the
+RP2350, say) implements the same functions in `port/<mcu>/` with its own SPI, DMA, GPIO interrupts and
+a timer; nothing in `esp_hosted/`, `esp_at/` or `common/` changes. The library's DMA buffers are
+static arrays, so they need to be in DMA reachable RAM (on the F4: SRAM, not CCM).
+
 ### Code: `sl_mcu_stm32f407_hosted`
+
+The ESP-Hosted stack is in `src/esp_hosted/`; `http_server.c`, `daytime.c`, `lwipopts.h` and `main.c`
+are the example's own, in `Core/`.
 
 | File                | What it does                                                                 |
 | :------------------ | :--------------------------------------------------------------------------- |
@@ -581,9 +613,9 @@ How the work is split:
   little before its SPI slave is ready (more than 50 µs, less than 200 µs), so the handshake edge
   starts a one-shot timer (TIM7, 300 µs) and the timer interrupt starts the transfer. The DMA
   completion interrupt releases CS, accounts for the frames and starts the next transfer if the
-  coprocessor is ready again. TIM7 and the DMA streams (DMA2 streams 0 and 3) are set up in
-  `esp_spi.c`, not CubeMX, so regenerating the project leaves them alone. Don't enable them in CubeMX
-  as well.
+  coprocessor is ready again. TIM7 and the DMA streams (DMA2 streams 0 and 3) are set up in the
+  STM32 port (`src/port/stm32/wifi_port_stm32.c`), not CubeMX, so regenerating the project leaves
+  them alone. Don't enable them in CubeMX as well.
 - The DMA receives straight into a queue of four frame buffers. **The main loop** checks each frame
   and hands it to RPC or lwIP, so lwIP never runs in an interrupt. No transfer starts while all four
   are full (every transfer receives a frame).
@@ -591,6 +623,9 @@ How the work is split:
   `wifi_netif_poll()` in the main loop.
 
 ### Code: `sl_mcu_stm32f407_at`
+
+The ESP-AT stack is in `src/esp_at/`; `http_server.c`, `daytime.c` and `main.c` are the example's own,
+in `Core/`.
 
 | File                | What it does                                                                 |
 | :------------------ | :--------------------------------------------------------------------------- |
@@ -608,8 +643,8 @@ How the work is split:
 - **Interrupts** move the bytes. A rising edge on the handshake line (EXTI4) starts a status read, and
   each SPI DMA completion (DMA2 streams 0 and 3) starts the next transaction of the sequence: read
   the data, say "read done", or write the data the ESP is ready for. Each transaction is one full
-  duplex DMA transfer of the 3 header bytes plus the data. The DMA streams are set up in `at_spi.c`
-  rather than in CubeMX, so regenerating the project leaves them alone. Don't enable SPI1 DMA in
+  duplex DMA transfer of the 3 header bytes plus the data. The DMA streams are set up in the STM32
+  port rather than in CubeMX, so regenerating the project leaves them alone. Don't enable SPI1 DMA in
   CubeMX as well.
 - **The main loop** parses what arrived and runs the services. `wifi_at` hands each link's connect,
   data and close events to the service that owns it: incoming connections go to the HTTP server,

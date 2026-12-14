@@ -20,8 +20,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "main.h"
 #include "at_client.h"
+#include "wifi_port.h"
 #include "at_spi.h"
 
 // Where the command in progress is
@@ -229,7 +229,7 @@ void at_client_reset(void) {
     line_len = 0;
     in_ipd = 0;
     send_len = 0;
-    last_rx_tick = HAL_GetTick();
+    last_rx_tick = wifi_port_millis();
 }
 
 // Main loop: parse what the transport received; time out the command.
@@ -237,13 +237,13 @@ void at_client_poll(void) {
     uint8_t buf[64];
     size_t n;
     while ((n = at_spi_read(buf, sizeof(buf))) > 0) {
-        last_rx_tick = HAL_GetTick();
+        last_rx_tick = wifi_port_millis();
         for (size_t i = 0; i < n; ++i) {
             rx_byte(buf[i]);
         }
     }
 
-    if (cmd_state != CMD_IDLE && HAL_GetTick() - cmd_tick > cmd_timeout) {
+    if (cmd_state != CMD_IDLE && wifi_port_millis() - cmd_tick > cmd_timeout) {
         finish(AT_TIMEOUT);
     }
 }
@@ -268,7 +268,7 @@ int at_client_command(const char *cmd, uint32_t timeout_ms, at_line_cb_t line_cb
     line_callback = line_cb;
     done_callback = done_cb;
     cmd_timeout = timeout_ms;
-    cmd_tick = HAL_GetTick();
+    cmd_tick = wifi_port_millis();
     cmd_state = CMD_WAIT_FINAL;
     return 0;
 }
@@ -291,7 +291,7 @@ int at_client_send(int link, const uint8_t *data, size_t len, uint32_t timeout_m
     return r;
 }
 
-// HAL tick of the last byte from the ESP (for the liveness check).
+// Time of the last byte from the ESP (for the liveness check).
 uint32_t at_client_last_rx(void) {
     return last_rx_tick;
 }

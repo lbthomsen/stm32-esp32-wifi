@@ -19,7 +19,8 @@ void wifi_netif_poll(void);
 // IPv4 address in network order, 0 if none.
 uint32_t wifi_netif_get_ip(void);
 
-// DHCP hostname, "stm32-" plus 6 hex digits from the STM32 unique ID.
+// DHCP hostname, "<platform>-" plus 6 hex digits from the chip's unique ID
+// (wifi_port_name, wifi_port_unique_id), e.g. "stm32-1a2b3c".
 const char* wifi_netif_get_hostname(void);
 
 #endif /* WIFI_NETIF_H_ */

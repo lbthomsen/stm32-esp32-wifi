@@ -19,6 +19,7 @@
 #include <string.h>
 #include "esp_rpc.h"
 #include "pb.h"
+#include "wifi_port.h"
 
 /* Serial TLVs around each RPC message */
 #define TLV_EPNAME              0x01
@@ -126,7 +127,7 @@ int esp_rpc_request(uint16_t msg_id, const uint8_t *body, size_t len, esp_rpc_re
     req_msg_id = msg_id;
     req_uid = next_uid++;
     req_callback = cb;
-    req_tick = HAL_GetTick();
+    req_tick = wifi_port_millis();
     return 0;
 }
 
@@ -150,7 +151,7 @@ void esp_rpc_poll(void) {
         }
     }
 
-    if (req_msg_id && (HAL_GetTick() - req_tick) > ESP_RPC_TIMEOUT_MS) {
+    if (req_msg_id && (wifi_port_millis() - req_tick) > ESP_RPC_TIMEOUT_MS) {
         printf("esp_rpc: request 0x%03x timed out\n", req_msg_id);
         tx_pending = 0;
         finish_request(ESP_RPC_TIMEOUT, req_msg_id, NULL, 0);

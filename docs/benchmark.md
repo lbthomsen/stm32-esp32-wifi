@@ -40,7 +40,7 @@ faster, scales with the SPI clock, and had no failed transfers.
 ## What was measured, and how
 
 The benchmark runs over each example's HTTP server on port 80, because ESP-AT allows only one TCP server. The
-same endpoints are in both examples (`Core/Inc/bench.h`, `Core/Src/bench.c`, `http_server.c`):
+same endpoints are in both examples (`src/common/bench.h`, `src/common/bench.c`, each example's `http_server.c`):
 
 | Endpoint | Purpose |
 |---|---|

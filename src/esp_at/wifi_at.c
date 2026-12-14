@@ -25,8 +25,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "main.h"
 #include "wifi_at.h"
+#include "wifi_port.h"
 #include "bench.h"
 #include "at_client.h"
 #include "at_spi.h"
@@ -64,15 +64,15 @@ static at_done_cb_t connect_done_cb;
 // Change state and note when (for the timeouts).
 static void set_state(wifi_at_state_t s) {
     state = s;
-    state_tick = HAL_GetTick();
+    state_tick = wifi_port_millis();
 }
 
-// Same naming as the ESP-Hosted example: "stm32-" plus 6 hex digits folded
-// from the 96 bit unique ID.
+// Same naming as the ESP-Hosted stack: "<platform>-" plus 6 hex digits folded
+// from the chip's unique ID.
 static void make_hostname(void) {
-    uint32_t id = HAL_GetUIDw0() ^ HAL_GetUIDw1() ^ HAL_GetUIDw2();
+    uint32_t id = wifi_port_unique_id();
     id ^= id >> 24;
-    snprintf(hostname, sizeof(hostname), "stm32-%06lx", id & 0xffffff);
+    snprintf(hostname, sizeof(hostname), "%s-%06lx", wifi_port_name(), (unsigned long) (id & 0xffffff));
 }
 
 // Free a link; its owner hears about it if it was connected.
@@ -259,7 +259,7 @@ static void on_step_done(at_result_t r) {
         // ERROR here usually means the server is already running
         printf("wifi_at: TCP server on port %u -> %s\n", server_port, at_result_name(r));
         server_up = 1;
-        last_rssi_tick = HAL_GetTick() - RSSI_PERIOD_MS;
+        last_rssi_tick = wifi_port_millis() - RSSI_PERIOD_MS;
         set_state(WIFI_AT_RUNNING);
         break;
     default:
@@ -357,7 +357,7 @@ void wifi_at_init(const char *ssid, const char *password, uint16_t port,
 // Main loop: liveness check, then the command for the current state.
 void wifi_at_poll(void) {
     char cmd[128];
-    uint32_t now = HAL_GetTick();
+    uint32_t now = wifi_port_millis();
 
     if (at_client_busy()) {
         return;

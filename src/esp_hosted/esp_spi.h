@@ -3,7 +3,8 @@
  *
  * Talks to an ESP32 running the ESP-Hosted coprocessor firmware over SPI
  * mode 3 with handshake and data ready lines. The transfers run from
- * interrupts (HS/DR EXTI and SPI DMA completion); received frames are
+ * interrupts (HS/DR edges and SPI DMA completion, through wifi_port.h);
+ * received frames are
  * queued and handed to the rx callback from esp_spi_poll() in the main
  * loop, never from an interrupt.
  */
@@ -12,7 +13,6 @@
 #define ESP_SPI_H_
 
 #include <stdint.h>
-#include "main.h"
 
 #define ESP_SPI_BUF_SIZE        1600
 #define ESP_SPI_HDR_SIZE        12
@@ -51,13 +51,13 @@ typedef struct {
     uint32_t rx_bad_checksum;
     uint32_t rx_bad_header;
     uint32_t tx_frames;         // frames sent
-    uint32_t spi_errors;        // HAL errors and transfers that timed out
+    uint32_t spi_errors;        // failed transfers and transfers that timed out
 } esp_spi_stats_t;
 
-// Set up the DMA streams and SPI1. rx_cb gets every good received frame.
-void esp_spi_init(SPI_HandleTypeDef *hspi, esp_spi_rx_cb_t rx_cb);
+// Set up the link (wifi_port_link_init). rx_cb gets every good received frame.
+void esp_spi_init(esp_spi_rx_cb_t rx_cb);
 
-// Pulse the coprocessor's EN pin (PA3, open drain) and drop all queued frames.
+// Pulse the coprocessor's EN pin and drop all queued frames.
 void esp_spi_reset_cp(void);
 
 // Main loop: hands received frames to the rx callback, starts transfers no

@@ -13,7 +13,7 @@
  *    byte-sum checksum computed with the checksum field zeroed.
  *
  * Who does what:
- *  - Interrupts run the wire. A rising edge on HS or DR (EXTI) starts a
+ *  - Interrupts run the wire. A rising edge on HS or DR starts a
  *    transaction if there is something to move; the SPI DMA completion
  *    interrupt finishes it (CS up, frame accounting) and starts the next
  *    one if the coprocessor is already ready again.
@@ -26,21 +26,18 @@
  *  - The coprocessor raises HS a little before its SPI slave is armed
  *    (more than 50 us, less than 200 us on the C3). Clocking too early
  *    gives corrupt frames, so the HS edge doesn't start the transaction
- *    itself: it starts a one-shot timer (TIM7), and the timer interrupt
+ *    itself: it starts the port's one-shot timer, and the timer event
  *    starts the transaction HS_SETTLE_US after the edge. No busy waiting.
  *  - esp_spi_poll() also covers what an edge can't: the boot hold-off, the
  *    100 ms idle poll the upstream host does, and a stuck transfer.
  *
- * TIM7 is driven through its registers (the HAL TIM module isn't enabled in
- * this project): a basic timer, 1 us ticks, one-pulse mode.
- *
- * The DMA streams (DMA2 stream 0 = SPI1_RX, stream 3 = SPI1_TX, channel 3)
- * are set up here rather than in CubeMX, so regenerating the project can't
- * undo them. Don't also enable SPI1 DMA in CubeMX.
+ * The hardware (SPI with DMA, the HS/DR edges, the timer, EN) is behind
+ * wifi_port.h; nothing here is chip specific.
  */
 
 #include <string.h>
 #include "esp_spi.h"
+#include "wifi_port.h"
 
 /* --- Wire format ------------------------------------------------------- */
 
@@ -69,13 +66,8 @@ _Static_assert(sizeof(esp_hdr_v1_t) == ESP_SPI_HDR_SIZE, "v1 header must be 12 b
 #define HS_DROP_WAIT_US     2000    // after CS low, wait (at most) this long for HS to drop (~15 us)
 #define XFER_TIMEOUT_MS     20      // 1600 bytes at 10.5 MHz take ~1.3 ms
 
-#define SPI_IRQ_PRIORITY    0       // same as the EXTIs (CubeMX), so they never nest
-
 /* --- State ------------------------------------------------------------- */
 
-static SPI_HandleTypeDef *spi;
-static DMA_HandleTypeDef dma_rx;
-static DMA_HandleTypeDef dma_tx;
 static esp_spi_rx_cb_t rx_callback;
 static esp_spi_stats_t stats;
 
@@ -102,7 +94,7 @@ static volatile uint8_t xfer_sending;   // ...and it carries tx_ring[tx_rd]
 static volatile uint32_t xfer_tick;
 static volatile uint32_t last_xfer_tick;
 static volatile uint8_t dr_edge;        // DR rose since the last transaction
-static volatile uint32_t hs_rise_cycles; // DWT time of the last HS rising edge
+static volatile uint32_t hs_rise_time;  // wifi_port_hires() at the last HS rising edge
 static volatile uint8_t cp_ready;       // past the boot hold-off
 static volatile uint8_t sync_pending;   // next transaction is a throwaway (see start_xfer)
 static uint32_t reset_tick;
@@ -122,23 +114,19 @@ static uint16_t frame_checksum(const uint8_t *buf, uint16_t len) {
 }
 
 static inline int hs_active(void) {
-    return HAL_GPIO_ReadPin(SPI1_HS_GPIO_Port, SPI1_HS_Pin) == GPIO_PIN_SET;
+    return wifi_port_hs();
 }
 
 static inline int dr_active(void) {
-    return HAL_GPIO_ReadPin(SPI1_DR_GPIO_Port, SPI1_DR_Pin) == GPIO_PIN_SET;
+    return wifi_port_dr();
 }
 
 static inline void cs_low(void) {
-    HAL_GPIO_WritePin(SPI1_CS_GPIO_Port, SPI1_CS_Pin, GPIO_PIN_RESET);
+    wifi_port_cs(0);
 }
 
 static inline void cs_high(void) {
-    HAL_GPIO_WritePin(SPI1_CS_GPIO_Port, SPI1_CS_Pin, GPIO_PIN_SET);
-}
-
-static inline uint32_t us_to_cycles(uint32_t us) {
-    return us * (SystemCoreClock / 1000000);
+    wifi_port_cs(1);
 }
 
 static inline uint8_t tx_queued(void) {
@@ -147,39 +135,6 @@ static inline uint8_t tx_queued(void) {
 
 static inline uint8_t rx_queued(void) {
     return (uint8_t) (rx_wr - rx_rd);
-}
-
-/* --- Settle timer (TIM7, one-pulse) -------------------------------------- */
-
-static void settle_timer_init(void) {
-    __HAL_RCC_TIM7_CLK_ENABLE();
-    // APB1 timers run at twice PCLK1 when the APB1 prescaler isn't 1 (84 MHz here)
-    uint32_t tim_clk = HAL_RCC_GetPCLK1Freq() * 2;
-    TIM7->CR1 = TIM_CR1_OPM | TIM_CR1_URS;  // stop after one period; only overflow raises UIF
-    TIM7->PSC = tim_clk / 1000000 - 1;      // 1 us per tick
-    TIM7->ARR = 0xffff;
-    TIM7->EGR = TIM_EGR_UG;                 // load PSC now (URS: no interrupt for this)
-    TIM7->SR = 0;
-    TIM7->DIER = TIM_DIER_UIE;
-    HAL_NVIC_SetPriority(TIM7_IRQn, SPI_IRQ_PRIORITY, 0);
-    HAL_NVIC_EnableIRQ(TIM7_IRQn);
-}
-
-// Fire TIM7_IRQHandler in about `us` microseconds (unless already armed).
-static void settle_timer_start(uint32_t us) {
-    if (TIM7->CR1 & TIM_CR1_CEN) {
-        return;
-    }
-    TIM7->ARR = us ? us : 1;
-    TIM7->CNT = 0;
-    TIM7->CR1 |= TIM_CR1_CEN;
-}
-
-static void start_xfer(void);
-
-void TIM7_IRQHandler(void) {
-    TIM7->SR = 0;
-    start_xfer();
 }
 
 /* --- Interrupt side ------------------------------------------------------ */
@@ -196,23 +151,23 @@ static void start_xfer(void) {
     }
     // Clock when there's something to move in either direction, or every
     // IDLE_POLL_MS while HS is up (same as the upstream host).
-    uint32_t now = HAL_GetTick();
+    uint32_t now = wifi_port_millis();
     if (!tx_queued() && !dr_active() && !dr_edge && !sync_pending && now - last_xfer_tick < IDLE_POLL_MS) {
         return;
     }
 
     // The coprocessor raises HS from its post-setup callback, before its
     // SPI slave is armed. If the edge was less than HS_SETTLE_US ago, come
-    // back from the TIM7 interrupt when it's time.
+    // back from the timer event when it's time.
     // An HS edge whose interrupt hasn't run yet (we're in another handler,
     // or the main loop has interrupts off) is a fresh edge too.
-    if (__HAL_GPIO_EXTI_GET_IT(SPI1_HS_Pin)) {
-        settle_timer_start(HS_SETTLE_US);
+    if (wifi_port_hs_edge_pending()) {
+        wifi_port_timer_start(HS_SETTLE_US);
         return;
     }
-    uint32_t since_us = (DWT->CYCCNT - hs_rise_cycles) / (SystemCoreClock / 1000000);
+    uint32_t since_us = (wifi_port_hires() - hs_rise_time) / wifi_port_hires_per_us();
     if (since_us < HS_SETTLE_US) {
-        settle_timer_start(HS_SETTLE_US - since_us);
+        wifi_port_timer_start(HS_SETTLE_US - since_us);
         return;
     }
 
@@ -239,11 +194,12 @@ static void start_xfer(void) {
 
     // The coprocessor drops HS once it has seen CS. Give it that moment
     // before clocking.
-    uint32_t t0 = DWT->CYCCNT;
-    while (hs_active() && DWT->CYCCNT - t0 < us_to_cycles(HS_DROP_WAIT_US)) {
+    uint32_t t0 = wifi_port_hires();
+    uint32_t wait = HS_DROP_WAIT_US * wifi_port_hires_per_us();
+    while (hs_active() && wifi_port_hires() - t0 < wait) {
     }
 
-    if (HAL_SPI_TransmitReceive_DMA(spi, (uint8_t*) tx, rx_ring[rx_wr % ESP_SPI_RX_SLOTS], ESP_SPI_BUF_SIZE) != HAL_OK) {
+    if (wifi_port_spi_xfer(tx, rx_ring[rx_wr % ESP_SPI_RX_SLOTS], ESP_SPI_BUF_SIZE) != 0) {
         cs_high();
         ++stats.spi_errors;
         xfer_active = 0;
@@ -253,10 +209,9 @@ static void start_xfer(void) {
 // start_xfer() from the main loop: with interrupts off, so it can't race
 // the interrupt handlers that also call it.
 static void start_xfer_from_main(void) {
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
+    uint32_t irq = wifi_port_irq_save();
     start_xfer();
-    __set_PRIMASK(primask);
+    wifi_port_irq_restore(irq);
 }
 
 // A dummy frame (the coprocessor had nothing to send) needs no further
@@ -266,12 +221,9 @@ static int is_dummy(const uint8_t *buf) {
     return hdr->if_type == ESP_IF_DUMMY || hdr->if_type == ESP_IF_INVALID || (hdr->len == 0 && hdr->flags == 0);
 }
 
-// HAL (DMA interrupt): the transaction finished. CS up, account for the
-// frame sent and the frame received, start the next one if possible.
-void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
-    if (hspi != spi) {
-        return;
-    }
+// The transaction finished. CS up, account for the frame sent and the
+// frame received, start the next one if possible.
+static void xfer_done(void) {
     cs_high();
     ++stats.transactions;
 
@@ -291,124 +243,74 @@ void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
     start_xfer();
 }
 
-// HAL: the transfer failed (DMA or SPI error). Count it; the frame queued
-// for sending stays queued and goes out with the next transaction.
-void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
-    if (hspi != spi) {
-        return;
-    }
+// The transfer failed (DMA or SPI error). Count it; the frame queued for
+// sending stays queued and goes out with the next transaction.
+static void xfer_error(void) {
     cs_high();
     ++stats.spi_errors;
     xfer_active = 0;
 }
 
-// HAL (EXTI interrupt): HS or DR rose.
-void HAL_GPIO_EXTI_Callback(uint16_t gpio_pin) {
-    if (gpio_pin == SPI1_HS_Pin) {
-        hs_rise_cycles = DWT->CYCCNT;
+// Port events (interrupt context).
+static void on_event(wifi_port_event_t evt) {
+    switch (evt) {
+    case WIFI_PORT_EVT_HS_RISE:
+        hs_rise_time = wifi_port_hires();
         start_xfer();
-    } else if (gpio_pin == SPI1_DR_Pin) {
+        break;
+    case WIFI_PORT_EVT_DR_RISE:
         dr_edge = 1;
         start_xfer();
+        break;
+    case WIFI_PORT_EVT_TIMER:
+        start_xfer();
+        break;
+    case WIFI_PORT_EVT_XFER_DONE:
+        xfer_done();
+        break;
+    case WIFI_PORT_EVT_XFER_ERROR:
+        xfer_error();
+        break;
     }
-}
-
-// The DMA stream interrupts (vector names from the startup file)
-void DMA2_Stream0_IRQHandler(void) {
-    HAL_DMA_IRQHandler(&dma_rx);
-}
-
-void DMA2_Stream3_IRQHandler(void) {
-    HAL_DMA_IRQHandler(&dma_tx);
 }
 
 /* --- Set-up ------------------------------------------------------------ */
 
-// DMA for SPI1: both directions byte wide, memory incrementing, normal
-// (not circular) mode, no FIFO.
-static void dma_init(void) {
-    __HAL_RCC_DMA2_CLK_ENABLE();
-
-    dma_rx.Instance = DMA2_Stream0;
-    dma_rx.Init.Channel = DMA_CHANNEL_3;
-    dma_rx.Init.Direction = DMA_PERIPH_TO_MEMORY;
-    dma_rx.Init.PeriphInc = DMA_PINC_DISABLE;
-    dma_rx.Init.MemInc = DMA_MINC_ENABLE;
-    dma_rx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
-    dma_rx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
-    dma_rx.Init.Mode = DMA_NORMAL;
-    dma_rx.Init.Priority = DMA_PRIORITY_HIGH;   // RX must never fall behind (overrun)
-    dma_rx.Init.FIFOMode = DMA_FIFOMODE_DISABLE;
-    HAL_DMA_Init(&dma_rx);
-    __HAL_LINKDMA(spi, hdmarx, dma_rx);
-
-    dma_tx.Instance = DMA2_Stream3;
-    dma_tx.Init = dma_rx.Init;
-    dma_tx.Init.Direction = DMA_MEMORY_TO_PERIPH;
-    dma_tx.Init.Priority = DMA_PRIORITY_MEDIUM;
-    HAL_DMA_Init(&dma_tx);
-    __HAL_LINKDMA(spi, hdmatx, dma_tx);
-
-    HAL_NVIC_SetPriority(DMA2_Stream0_IRQn, SPI_IRQ_PRIORITY, 0);
-    HAL_NVIC_EnableIRQ(DMA2_Stream0_IRQn);
-    HAL_NVIC_SetPriority(DMA2_Stream3_IRQn, SPI_IRQ_PRIORITY, 0);
-    HAL_NVIC_EnableIRQ(DMA2_Stream3_IRQn);
-}
-
-// Set up the cycle counter, DMA, the settle timer and SPI1.
-void esp_spi_init(SPI_HandleTypeDef *hspi, esp_spi_rx_cb_t rx_cb) {
-    spi = hspi;
+// Set up the link (through the port).
+void esp_spi_init(esp_spi_rx_cb_t rx_cb) {
     rx_callback = rx_cb;
     memset(&stats, 0, sizeof(stats));
     tx_wr = tx_rd = 0;
     rx_wr = rx_rd = 0;
     sync_pending = 1;
-    cs_high();
-
-    // The DWT cycle counter times the short waits around CS.
-    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
-    DWT->CYCCNT = 0;
-    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
-
-    dma_init();
-    settle_timer_init();
-
-    // Enable SPI1 now so SCK sits at its idle level (high, CPOL=1) before
-    // CS is ever asserted. HAL would otherwise only enable it inside the
-    // first transfer, with CS already low, and the coprocessor would see a
-    // spurious clock edge that shifts the whole first frame by one bit.
-    __HAL_SPI_ENABLE(spi);
+    wifi_port_link_init(on_event);
 }
 
 // Pulse EN for 50 ms and start from a clean slate: no transfer, empty
 // queues, the throwaway sync frame next. Transfers wait BOOT_MS after this.
 void esp_spi_reset_cp(void) {
     // Stop the interrupt side, then hold the coprocessor in reset.
-    HAL_NVIC_DisableIRQ(EXTI4_IRQn);
-    HAL_NVIC_DisableIRQ(EXTI9_5_IRQn);
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
+    wifi_port_link_irq_enable(0);
+    uint32_t irq = wifi_port_irq_save();
     if (xfer_active) {
-        HAL_SPI_Abort(spi);
+        wifi_port_spi_abort();
         xfer_active = 0;
     }
     cs_high();
-    __set_PRIMASK(primask);
+    wifi_port_irq_restore(irq);
 
-    HAL_GPIO_WritePin(SPI1_RST_GPIO_Port, SPI1_RST_Pin, GPIO_PIN_RESET);
-    HAL_Delay(50);
-    HAL_GPIO_WritePin(SPI1_RST_GPIO_Port, SPI1_RST_Pin, GPIO_PIN_SET);
+    wifi_port_en(0);
+    wifi_port_delay_ms(50);
+    wifi_port_en(1);
 
     tx_wr = tx_rd = 0;
     rx_wr = rx_rd = 0;
     cp_ready = 0;
     sync_pending = 1;
     dr_edge = 0;
-    reset_tick = HAL_GetTick();
+    reset_tick = wifi_port_millis();
 
-    __HAL_GPIO_EXTI_CLEAR_IT(SPI1_HS_Pin | SPI1_DR_Pin);
-    HAL_NVIC_EnableIRQ(EXTI4_IRQn);
-    HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
+    wifi_port_link_irq_enable(1);
 }
 
 /* --- Main loop side ------------------------------------------------------ */
@@ -447,7 +349,7 @@ int esp_spi_send(uint8_t if_type, uint8_t if_num, uint8_t flags, uint8_t pkt_typ
     }
     hdr->checksum = frame_checksum(tx_buf, ESP_SPI_HDR_SIZE + len);
 
-    __DMB();
+    WIFI_PORT_BARRIER();
     ++tx_wr;
 
     start_xfer_from_main();
@@ -488,7 +390,7 @@ static void decode_rx(const uint8_t *buf) {
 // Main loop: boot hold-off, stuck transfers, received frames to the layers
 // above, and transfers no interrupt will start.
 void esp_spi_poll(void) {
-    uint32_t now = HAL_GetTick();
+    uint32_t now = wifi_port_millis();
 
     // After a reset HS floats high while the coprocessor boots, so it can't
     // be trusted until the firmware is up. Hold off for BOOT_MS.
@@ -501,21 +403,20 @@ void esp_spi_poll(void) {
 
     // A transfer that never completed: abort it and carry on.
     if (xfer_active && now - xfer_tick > XFER_TIMEOUT_MS) {
-        uint32_t primask = __get_PRIMASK();
-        __disable_irq();
+        uint32_t irq = wifi_port_irq_save();
         if (xfer_active) {
-            HAL_SPI_Abort(spi);
+            wifi_port_spi_abort();
             cs_high();
             ++stats.spi_errors;
             xfer_active = 0;
         }
-        __set_PRIMASK(primask);
+        wifi_port_irq_restore(irq);
     }
 
     // Hand received frames to the layers above (in main loop context).
     while (rx_queued()) {
         decode_rx(rx_ring[rx_rd % ESP_SPI_RX_SLOTS]);
-        __DMB();
+        WIFI_PORT_BARRIER();
         ++rx_rd;
     }
 

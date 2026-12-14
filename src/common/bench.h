@@ -1,5 +1,5 @@
 /*
- * bench.h - benchmark helpers shared by both examples (same file in each).
+ * bench.h - boot timing and benchmark helpers, shared by both host stacks.
  *
  * The benchmark runs over the HTTP server (ESP-AT allows only one TCP
  * server, so both examples use port 80 for it):
@@ -33,7 +33,7 @@ typedef enum {
     BENCH_STATS
 } bench_request_t;
 
-// Note the HAL tick of an event (first time only; 0 = not yet).
+// Note the time (wifi_port_millis) of an event (first time only; 0 = not yet).
 void bench_mark(bench_event_t ev);
 uint32_t bench_tick(bench_event_t ev);
 
@@ -52,7 +52,7 @@ uint32_t bench_check(const uint8_t *data, size_t len, uint32_t index);
 // n= byte count (clamped to BENCH_MAX_BYTES) in *n.
 bench_request_t bench_parse(const char *method, const char *path, uint32_t *n);
 
-// SPI1 clock in Hz, from the prescaler actually programmed.
+// SPI clock in Hz, as the port reports it.
 uint32_t bench_spi_hz(void);
 
 #endif /* BENCH_H_ */

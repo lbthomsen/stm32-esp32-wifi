@@ -15,8 +15,8 @@
 
 #include <stdio.h>
 #include <string.h>
-#include "main.h"
 #include "wifi_netif.h"
+#include "wifi_port.h"
 #include "wifi_sta.h"
 #include "esp_host.h"
 #include "esp_spi.h"
@@ -48,7 +48,7 @@ static char hostname[16];
 
 // lwIP's millisecond clock
 uint32_t sys_now(void) {
-    return HAL_GetTick();
+    return wifi_port_millis();
 }
 
 // lwIP's random numbers (DHCP transaction IDs, TCP ports and sequence
@@ -56,7 +56,7 @@ uint32_t sys_now(void) {
 uint32_t lwip_rand(void) {
     static uint32_t x;
     if (!x) {
-        x = HAL_GetTick() ^ 0x9e3779b9u ^ (wifi_sta_get_mac()[5] << 8) ^ wifi_sta_get_mac()[4];
+        x = wifi_port_millis() ^ 0x9e3779b9u ^ (wifi_sta_get_mac()[5] << 8) ^ wifi_sta_get_mac()[4];
     }
     x ^= x << 13;
     x ^= x >> 17;
@@ -93,10 +93,10 @@ static err_t linkoutput(struct netif *n, struct pbuf *p) {
     uint16_t len = pbuf_copy_partial(p, tx_frame, p->tot_len, 0);
 
     // Queue full: pump the SPI link a little to make room.
-    uint32_t start = HAL_GetTick();
+    uint32_t start = wifi_port_millis();
     while (esp_spi_tx_busy()) {
         esp_spi_poll();
-        if (HAL_GetTick() - start > TX_WAIT_MS) {
+        if (wifi_port_millis() - start > TX_WAIT_MS) {
             return ERR_MEM;
         }
     }
@@ -135,12 +135,12 @@ static err_t netif_init_cb(struct netif *n) {
     return ERR_OK;
 }
 
-// DHCP hostname: "stm32-" plus 6 hex digits folded from the 96 bit unique ID,
+// DHCP hostname: "<platform>-" plus 6 hex digits folded from the chip's unique ID,
 // so several boards on one network get different names.
 static void make_hostname(void) {
-    uint32_t id = HAL_GetUIDw0() ^ HAL_GetUIDw1() ^ HAL_GetUIDw2();
+    uint32_t id = wifi_port_unique_id();
     id ^= id >> 24;
-    snprintf(hostname, sizeof(hostname), "stm32-%06lx", id & 0xffffff);
+    snprintf(hostname, sizeof(hostname), "%s-%06lx", wifi_port_name(), (unsigned long) (id & 0xffffff));
 }
 
 // Initialise lwIP and hook the station data path. The interface itself is

@@ -19,8 +19,8 @@
 
 #include <stdio.h>
 #include <string.h>
-#include "main.h"
 #include "wifi_sta.h"
+#include "wifi_port.h"
 #include "esp_rpc.h"
 #include "esp_host.h"
 #include "pb.h"
@@ -90,7 +90,7 @@ static void restart_cp(void) {
 static void retry_later(wifi_sta_state_t s, uint32_t delay_ms) {
     retry_state = s;
     retry_delay = delay_ms;
-    retry_tick = HAL_GetTick();
+    retry_tick = wifi_port_millis();
     set_state(WIFI_STA_RETRY_WAIT);
 }
 
@@ -350,7 +350,7 @@ void wifi_sta_rpc_event(uint16_t msg_id, const uint8_t *body, size_t len) {
         }
         bench_mark(BENCH_WIFI_JOINED);
         printf("wifi_sta: CONNECTED to \"%s\" on channel %lu\n", ssid, channel);
-        last_rssi_tick = HAL_GetTick() - RSSI_PERIOD_MS;  // ask right away
+        last_rssi_tick = wifi_port_millis() - RSSI_PERIOD_MS;  // ask right away
         set_state(WIFI_STA_CONNECTED);
         break;
     }
@@ -402,7 +402,7 @@ void wifi_sta_poll(void) {
     pb_writer_t w;
 
     // Liveness: a quiet link might be a dead coprocessor. Ask it something cheap.
-    uint32_t now = HAL_GetTick();
+    uint32_t now = wifi_port_millis();
     if (state != WIFI_STA_WAIT_CP && state != WIFI_STA_ERROR
             && now - esp_host_last_rx() > LIVENESS_IDLE_MS && now - last_probe_tick > LIVENESS_IDLE_MS) {
         last_probe_tick = now;
@@ -485,7 +485,7 @@ void wifi_sta_poll(void) {
         break;
 
     case WIFI_STA_RETRY_WAIT:
-        if (HAL_GetTick() - retry_tick > retry_delay) {
+        if (wifi_port_millis() - retry_tick > retry_delay) {
             set_state(retry_state);
         }
         break;

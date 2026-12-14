@@ -1,17 +1,17 @@
 /*
- * bench.c - benchmark helpers shared by both examples (same file in each).
+ * bench.c - boot timing and benchmark helpers, shared by both host stacks.
  */
 
 #include <stdlib.h>
 #include <string.h>
-#include "main.h"
 #include "bench.h"
+#include "wifi_port.h"
 
 static uint32_t ticks[BENCH_EVENT_COUNT];
 
 void bench_mark(bench_event_t ev) {
     if (ev < BENCH_EVENT_COUNT && !ticks[ev]) {
-        uint32_t t = HAL_GetTick();
+        uint32_t t = wifi_port_millis();
         ticks[ev] = t ? t : 1;
     }
 }
@@ -68,6 +68,5 @@ bench_request_t bench_parse(const char *method, const char *path, uint32_t *n) {
 }
 
 uint32_t bench_spi_hz(void) {
-    uint32_t br = (SPI1->CR1 & SPI_CR1_BR) >> SPI_CR1_BR_Pos;
-    return HAL_RCC_GetPCLK2Freq() >> (br + 1);
+    return wifi_port_spi_hz();
 }

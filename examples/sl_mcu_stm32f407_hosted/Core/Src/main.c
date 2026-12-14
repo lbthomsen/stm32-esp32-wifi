@@ -22,6 +22,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include "wifi_port_stm32.h"
 #include "esp_host.h"
 #include "esp_rpc.h"
 #include "wifi_sta.h"
@@ -126,7 +127,8 @@ int main(void)
     wifi_sta_init(WIFI_SSID, WIFI_PASSWORD);
     wifi_netif_init();
     http_server_init();
-    esp_host_init(&hspi1);
+    wifi_port_stm32_init(&hspi1);
+    esp_host_init();
 
   /* USER CODE END 2 */
 

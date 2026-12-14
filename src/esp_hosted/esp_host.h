@@ -27,14 +27,14 @@ typedef struct {
 typedef void (*esp_host_data_rx_cb_t)(const uint8_t *frame, uint16_t len);
 
 // Set up the SPI transport and reset the coprocessor.
-void esp_host_init(SPI_HandleTypeDef *hspi);
+void esp_host_init(void);
 void esp_host_set_sta_rx(esp_host_data_rx_cb_t cb);   // Ethernet frames from the STA interface
 // Main loop: received frames, RPC traffic and the init handshake.
 void esp_host_poll(void);
 
 const esp_host_info_t* esp_host_get_info(void);
 
-// HAL tick of the last frame received from the coprocessor (any interface)
+// Time (wifi_port_millis) of the last frame received from the coprocessor (any interface)
 uint32_t esp_host_last_rx(void);
 
 // Reset the coprocessor through its EN pin and wait for a fresh init event

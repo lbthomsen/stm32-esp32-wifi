@@ -22,6 +22,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include "wifi_port_stm32.h"
 #include "at_spi.h"
 #include "at_client.h"
 #include "wifi_at.h"
@@ -121,7 +122,8 @@ int main(void)
     // Wi-Fi first (it registers the AT callbacks), then the transport, whose
     // init resets the ESP through EN. Credentials: Core/Inc/wifi_secrets.h.
     wifi_at_init(WIFI_SSID, WIFI_PASSWORD, HTTP_SERVER_PORT, &http_server_handler);
-    at_spi_init(&hspi1);
+    wifi_port_stm32_init(&hspi1);
+    at_spi_init();
 
   /* USER CODE END 2 */
 

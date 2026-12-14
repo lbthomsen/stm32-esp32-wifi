@@ -14,19 +14,20 @@
  *  - Sequence numbers count up per direction; seq 1 after a mismatch means
  *    the ESP restarted.
  *
- * Everything on the wire runs from interrupts: the HS EXTI starts a status
+ * Everything on the wire runs from interrupts: the HS edge starts a status
  * read, and each SPI DMA completion starts the next transaction of the
  * sequence. Each transaction is one full duplex DMA transfer of the 3 header
  * bytes plus the data (the bytes clocked in during the header are ignored).
  * The main loop only moves bytes in and out of the two rings, and
  * at_spi_poll() is a safety net (missed edges, stuck transfers).
  *
- * The DMA streams are set up here rather than in CubeMX, so regenerating
- * the project can't undo them. Don't also enable SPI1 DMA in CubeMX.
+ * The hardware (SPI with DMA, the HS edge, EN) is behind wifi_port.h;
+ * nothing here is chip specific.
  */
 
 #include <string.h>
 #include "at_spi.h"
+#include "wifi_port.h"
 
 #define CMD_WRBUF       0x01    // write the slave's shared buffer (write request)
 #define CMD_RDBUF       0x02    // read the slave's shared buffer (status)
@@ -48,8 +49,6 @@
 #define HS_STUCK_MS     100     // HS high this long without a transaction: treat as an edge
 #define BOOT_HOLD_MS    100
 
-#define SPI_IRQ_PRIORITY 0      // same as the HS EXTI (CubeMX), so they never nest
-
 typedef enum {
     XS_IDLE = 0,
     XS_RD_STATUS,
@@ -60,9 +59,6 @@ typedef enum {
     XS_WR_DONE
 } xfer_state_t;
 
-static SPI_HandleTypeDef *spi;
-static DMA_HandleTypeDef dma_rx;
-static DMA_HandleTypeDef dma_tx;
 static at_spi_stats_t stats;
 
 // Rings: one side is the main loop, the other the interrupts.
@@ -71,8 +67,8 @@ static volatile size_t rx_head, rx_tail;    // head: written by IRQ, tail: by ma
 static uint8_t tx_ring[AT_SPI_TX_RING_SIZE];
 static volatile size_t tx_head, tx_tail;    // head: written by main, tail: by IRQ
 
-// DMA buffers: header (3 bytes) + data for one transaction. In SRAM, not
-// CCM: the DMA can't reach CCM.
+// DMA buffers: header (3 bytes) + data for one transaction. Must be DMA
+// reachable (on the STM32F4: SRAM, not CCM).
 static uint8_t dma_tx_buf[HDR_LEN + AT_SPI_MAX_CHUNK] __attribute__((aligned(4)));
 static uint8_t dma_rx_buf[HDR_LEN + AT_SPI_MAX_CHUNK] __attribute__((aligned(4)));
 
@@ -94,15 +90,15 @@ static inline size_t ring_used(size_t head, size_t tail, size_t size) {
 }
 
 static inline int hs_active(void) {
-    return HAL_GPIO_ReadPin(SPI1_HS_GPIO_Port, SPI1_HS_Pin) == GPIO_PIN_SET;
+    return wifi_port_hs();
 }
 
 static inline void cs_low(void) {
-    HAL_GPIO_WritePin(SPI1_CS_GPIO_Port, SPI1_CS_Pin, GPIO_PIN_RESET);
+    wifi_port_cs(0);
 }
 
 static inline void cs_high(void) {
-    HAL_GPIO_WritePin(SPI1_CS_GPIO_Port, SPI1_CS_Pin, GPIO_PIN_SET);
+    wifi_port_cs(1);
 }
 
 // Start one transaction. The data phase (if any) must already be in
@@ -112,10 +108,10 @@ static void start(xfer_state_t s, uint8_t cmd, uint8_t addr, uint16_t data_len) 
     dma_tx_buf[1] = addr;
     dma_tx_buf[2] = 0x00;       // dummy
     xstate = s;
-    xfer_tick = HAL_GetTick();
+    xfer_tick = wifi_port_millis();
     stats.transactions++;
     cs_low();
-    if (HAL_SPI_TransmitReceive_DMA(spi, dma_tx_buf, dma_rx_buf, HDR_LEN + data_len) != HAL_OK) {
+    if (wifi_port_spi_xfer(dma_tx_buf, dma_rx_buf, HDR_LEN + data_len) != 0) {
         cs_high();
         stats.spi_errors++;
         xstate = XS_IDLE;
@@ -130,7 +126,7 @@ static int tx_pending(void) {
 // Start whatever needs doing next, if the bus is free.
 // Called from interrupt context or with interrupts off.
 static void kick(void) {
-    if (xstate != XS_IDLE || HAL_GetTick() - reset_tick < BOOT_HOLD_MS) {
+    if (xstate != XS_IDLE || wifi_port_millis() - reset_tick < BOOT_HOLD_MS) {
         return;
     }
     if (hs_edge) {
@@ -154,10 +150,9 @@ static void kick(void) {
 // kick() from the main loop: with interrupts off, so it can't race the
 // interrupt handlers that also call it.
 static void kick_from_main(void) {
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
+    uint32_t irq = wifi_port_irq_save();
     kick();
-    __set_PRIMASK(primask);
+    wifi_port_irq_restore(irq);
 }
 
 // The status read finished: read the data the ESP has, or write ours.
@@ -231,14 +226,11 @@ static void on_read_data(void) {
     start(XS_RD_DONE, CMD_RD_DONE, 0, 0);
 }
 
-// HAL (DMA interrupt): a transaction finished. Release CS, take the next
-// step of the sequence, or start whatever else is waiting.
-void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
-    if (hspi != spi) {
-        return;
-    }
+// A transaction finished. Release CS, take the next step of the
+// sequence, or start whatever else is waiting.
+static void xfer_done(void) {
     cs_high();
-    last_xfer_tick = HAL_GetTick();
+    last_xfer_tick = wifi_port_millis();
 
     xfer_state_t done = xstate;
     xstate = XS_IDLE;
@@ -267,74 +259,36 @@ void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
     kick();
 }
 
-// HAL: the transfer failed (DMA or SPI error). Count it and carry on.
-void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
-    if (hspi != spi) {
-        return;
-    }
+// The transfer failed (DMA or SPI error). Count it and carry on.
+static void xfer_error(void) {
     cs_high();
     stats.spi_errors++;
     xstate = XS_IDLE;
     kick();
 }
 
-// HAL (EXTI interrupt): HS rose, the ESP wants attention.
-void HAL_GPIO_EXTI_Callback(uint16_t gpio_pin) {
-    if (gpio_pin == SPI1_HS_Pin) {
+// Port events (interrupt context). DR and the timer aren't used by ESP-AT.
+static void on_event(wifi_port_event_t evt) {
+    switch (evt) {
+    case WIFI_PORT_EVT_HS_RISE:
         hs_edge = 1;
         kick();
+        break;
+    case WIFI_PORT_EVT_XFER_DONE:
+        xfer_done();
+        break;
+    case WIFI_PORT_EVT_XFER_ERROR:
+        xfer_error();
+        break;
+    default:
+        break;
     }
 }
 
-// The DMA stream interrupts (vector names from the startup file)
-void DMA2_Stream0_IRQHandler(void) {
-    HAL_DMA_IRQHandler(&dma_rx);
-}
-
-void DMA2_Stream3_IRQHandler(void) {
-    HAL_DMA_IRQHandler(&dma_tx);
-}
-
-// DMA for SPI1: both directions byte wide, memory incrementing, normal
-// (not circular) mode, no FIFO.
-static void dma_init(void) {
-    __HAL_RCC_DMA2_CLK_ENABLE();
-
-    // SPI1_RX: DMA2 stream 0 channel 3, SPI1_TX: DMA2 stream 3 channel 3
-    dma_rx.Instance = DMA2_Stream0;
-    dma_rx.Init.Channel = DMA_CHANNEL_3;
-    dma_rx.Init.Direction = DMA_PERIPH_TO_MEMORY;
-    dma_rx.Init.PeriphInc = DMA_PINC_DISABLE;
-    dma_rx.Init.MemInc = DMA_MINC_ENABLE;
-    dma_rx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
-    dma_rx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
-    dma_rx.Init.Mode = DMA_NORMAL;
-    dma_rx.Init.Priority = DMA_PRIORITY_HIGH;
-    dma_rx.Init.FIFOMode = DMA_FIFOMODE_DISABLE;
-    HAL_DMA_Init(&dma_rx);
-    __HAL_LINKDMA(spi, hdmarx, dma_rx);
-
-    dma_tx.Instance = DMA2_Stream3;
-    dma_tx.Init = dma_rx.Init;
-    dma_tx.Init.Direction = DMA_MEMORY_TO_PERIPH;
-    dma_tx.Init.Priority = DMA_PRIORITY_MEDIUM;
-    HAL_DMA_Init(&dma_tx);
-    __HAL_LINKDMA(spi, hdmatx, dma_tx);
-
-    HAL_NVIC_SetPriority(DMA2_Stream0_IRQn, SPI_IRQ_PRIORITY, 0);
-    HAL_NVIC_EnableIRQ(DMA2_Stream0_IRQn);
-    HAL_NVIC_SetPriority(DMA2_Stream3_IRQn, SPI_IRQ_PRIORITY, 0);
-    HAL_NVIC_EnableIRQ(DMA2_Stream3_IRQn);
-}
-
-// Set up DMA and SPI1, then reset the ESP.
-void at_spi_init(SPI_HandleTypeDef *hspi) {
-    spi = hspi;
+// Set up the link (wifi_port_link_init), then reset the ESP.
+void at_spi_init(void) {
     memset(&stats, 0, sizeof(stats));
-    cs_high();
-    dma_init();
-    // Enable SPI1 now so SCK sits at its idle level before CS is ever asserted.
-    __HAL_SPI_ENABLE(spi);
+    wifi_port_link_init(on_event);
     at_spi_reset_esp();
 }
 
@@ -342,19 +296,18 @@ void at_spi_init(SPI_HandleTypeDef *hspi) {
 // rings, sequence numbers back to 0. Transfers wait BOOT_HOLD_MS after this.
 void at_spi_reset_esp(void) {
     // Stop the interrupt side first, then hold the ESP in reset.
-    HAL_NVIC_DisableIRQ(EXTI4_IRQn);
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
+    wifi_port_link_irq_enable(0);
+    uint32_t irq = wifi_port_irq_save();
     if (xstate != XS_IDLE) {
-        HAL_SPI_Abort(spi);
+        wifi_port_spi_abort();
         xstate = XS_IDLE;
     }
     cs_high();
-    __set_PRIMASK(primask);
+    wifi_port_irq_restore(irq);
 
-    HAL_GPIO_WritePin(SPI1_RST_GPIO_Port, SPI1_RST_Pin, GPIO_PIN_RESET);
-    HAL_Delay(50);
-    HAL_GPIO_WritePin(SPI1_RST_GPIO_Port, SPI1_RST_Pin, GPIO_PIN_SET);
+    wifi_port_en(0);
+    wifi_port_delay_ms(50);
+    wifi_port_en(1);
 
     rx_head = rx_tail = 0;
     tx_head = tx_tail = 0;
@@ -364,28 +317,26 @@ void at_spi_reset_esp(void) {
     write_requested = 0;
     hs_edge = 0;
     rx_wait = 0;
-    reset_tick = HAL_GetTick();
+    reset_tick = wifi_port_millis();
     last_xfer_tick = reset_tick;
-    __HAL_GPIO_EXTI_CLEAR_IT(SPI1_HS_Pin);
-    HAL_NVIC_EnableIRQ(EXTI4_IRQn);
+    wifi_port_link_irq_enable(1);
 }
 
 // Main loop safety net: abort a stuck transfer, catch a missed HS edge, and
 // start work that no interrupt will (boot hold-off over, new TX data).
 void at_spi_poll(void) {
-    uint32_t now = HAL_GetTick();
+    uint32_t now = wifi_port_millis();
 
     // A transfer that never completed: abort it and carry on.
     if (xstate != XS_IDLE && now - xfer_tick > XFER_TIMEOUT_MS) {
-        uint32_t primask = __get_PRIMASK();
-        __disable_irq();
+        uint32_t irq = wifi_port_irq_save();
         if (xstate != XS_IDLE) {
-            HAL_SPI_Abort(spi);
+            wifi_port_spi_abort();
             cs_high();
             stats.spi_errors++;
             xstate = XS_IDLE;
         }
-        __set_PRIMASK(primask);
+        wifi_port_irq_restore(irq);
     }
 
     // Missed edge safety net: HS has been high for a while with nothing done.
@@ -418,6 +369,7 @@ size_t at_spi_write(const void *data, size_t len) {
         tx_ring[head] = p[n++];
         head = next;
     }
+    WIFI_PORT_BARRIER();
     tx_head = head;
     if (n) {
         kick_from_main();
@@ -439,6 +391,7 @@ size_t at_spi_read(void *data, size_t max) {
         p[n++] = rx_ring[tail];
         tail = (tail + 1) % sizeof(rx_ring);
     }
+    WIFI_PORT_BARRIER();
     rx_tail = tail;
     return n;
 }

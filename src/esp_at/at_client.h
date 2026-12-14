@@ -49,7 +49,7 @@ int at_client_command(const char *cmd, uint32_t timeout_ms, at_line_cb_t line_cb
 // AT+CIPSEND=<link>,<len>, wait for '>', send the data, wait for SEND OK.
 int at_client_send(int link, const uint8_t *data, size_t len, uint32_t timeout_ms, at_done_cb_t done_cb);
 
-// HAL tick of the last byte received from the ESP
+// Time (wifi_port_millis) of the last byte received from the ESP
 uint32_t at_client_last_rx(void);
 
 // Result as text, for logs.

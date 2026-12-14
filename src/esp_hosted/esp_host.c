@@ -24,6 +24,7 @@
 #include "esp_host.h"
 #include "esp_rpc.h"
 #include "bench.h"
+#include "wifi_port.h"
 
 #define PRIV_PKT_TYPE_EVENT             0x33
 #define PRIV_EVENT_INIT                 0x22
@@ -190,7 +191,7 @@ static void send_wake(void) {
 
 // Every good frame from the transport lands here; route it by interface.
 static void host_rx(const esp_frame_t *frame) {
-    last_rx_tick = HAL_GetTick();
+    last_rx_tick = wifi_port_millis();
 
     if (frame->if_type == ESP_IF_PRIV && frame->len >= 2 && frame->payload[0] == PRIV_EVENT_INIT) {
         uint8_t evt_len = frame->payload[1];
@@ -217,8 +218,8 @@ static void host_rx(const esp_frame_t *frame) {
 }
 
 // Set up the transport and reset the coprocessor (a clean start every time).
-void esp_host_init(SPI_HandleTypeDef *hspi) {
-    esp_spi_init(hspi, host_rx);
+void esp_host_init(void) {
+    esp_spi_init(host_rx);
     esp_host_restart_cp();
 }
 
@@ -233,18 +234,18 @@ void esp_host_poll(void) {
 
     // A freshly reset coprocessor sends its init event by itself. If none
     // has arrived (it wasn't reset, e.g. no reset line), ask for one.
-    if (!info.ready && !init_reply_pending && !wake_sent && (HAL_GetTick() - init_wait_start) > ESP_HOST_WAKE_AFTER_MS
+    if (!info.ready && !init_reply_pending && !wake_sent && (wifi_port_millis() - init_wait_start) > ESP_HOST_WAKE_AFTER_MS
             && !esp_spi_tx_busy()) {
         send_wake();
         wake_sent = 1;
     }
 
     // No init event from the coprocessor: reset it and try again.
-    if (!info.ready && !init_reply_pending && (HAL_GetTick() - init_wait_start) > ESP_HOST_INIT_TIMEOUT_MS) {
+    if (!info.ready && !init_reply_pending && (wifi_port_millis() - init_wait_start) > ESP_HOST_INIT_TIMEOUT_MS) {
         printf("esp_host: no init event from coprocessor, resetting it\n");
         esp_spi_reset_cp();
         wake_sent = 0;
-        init_wait_start = HAL_GetTick();
+        init_wait_start = wifi_port_millis();
     }
 
     if (init_reply_pending && !esp_spi_tx_busy()) {
@@ -264,10 +265,10 @@ void esp_host_restart_cp(void) {
     esp_rpc_reset();
     esp_spi_reset_cp();
     wake_sent = 0;
-    init_wait_start = HAL_GetTick();
+    init_wait_start = wifi_port_millis();
 }
 
-// HAL tick of the last frame received.
+// Time of the last frame received.
 uint32_t esp_host_last_rx(void) {
     return last_rx_tick;
 }
