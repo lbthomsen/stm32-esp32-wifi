@@ -97,7 +97,7 @@ firmware/                         prebuilt single images (ESP-Hosted and ESP-AT,
 esp_hosted/                       submodule: ESP-Hosted v3.1.0 (ESP side only)
 esp_at/                           submodule: ESP-AT v5.0.1.0
 lwip/                             submodule: lwIP STABLE-2_2_1_RELEASE (STM32 side, _hosted only)
-src/                              host library, shared by the examples (symlinked into each project)
+src/                              host library, shared by the examples (symlinked into each as esplib/)
   port/wifi_port.h                  the platform interface: everything chip specific goes through it
   port/stm32/                       STM32 HAL port (SPI + DMA, EXTI, TIM7, DWT)
   esp_hosted/                       ESP-Hosted host stack (SPI transport, RPC, station, lwIP netif)
@@ -530,8 +530,9 @@ STM32CubeIDE projects for the STM32F407VET6. Both use the same pins.
 
 Open the `examples` folder as the workspace in STM32CubeIDE (tested with 2.2.0) and build
 `sl_mcu_stm32f407_hosted` or `sl_mcu_stm32f407_at`. The host library comes into each project through
-a symlink, `src -> ../../src`, so both projects edit the same files. Each project compiles `src/`
-except the other stack (`_hosted` excludes `src/esp_at`, `_at` excludes `src/esp_hosted`). In
+a symlink, `esplib -> ../../src`, so both projects edit the same files. Each project compiles
+`esplib/` except the other stack (`_hosted` excludes `esplib/esp_at`, `_at` excludes
+`esplib/esp_hosted`). In
 `_hosted`, lwIP comes in the same way, `lwip -> ../../lwip/src`, so the submodules must be checked out.
 On Windows, git needs symlinks enabled (`git config core.symlinks true`, Developer Mode on).
 

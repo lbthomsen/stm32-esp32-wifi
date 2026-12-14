@@ -44,10 +44,10 @@
 								</option>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths.1896956148" name="Include paths (-I)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths" useByScannerDiscovery="false" valueType="includePath">
 									<listOptionValue builtIn="false" value="../Core/Inc"/>
-									<listOptionValue builtIn="false" value="../src/port"/>
-									<listOptionValue builtIn="false" value="../src/port/stm32"/>
-									<listOptionValue builtIn="false" value="../src/common"/>
-									<listOptionValue builtIn="false" value="../src/esp_hosted"/>
+									<listOptionValue builtIn="false" value="../esplib/port"/>
+									<listOptionValue builtIn="false" value="../esplib/port/stm32"/>
+									<listOptionValue builtIn="false" value="../esplib/common"/>
+									<listOptionValue builtIn="false" value="../esplib/esp_hosted"/>
 									<listOptionValue builtIn="false" value="../lwip/include"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32F4xx_HAL_Driver/Inc"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy"/>
@@ -80,7 +80,7 @@
 					</folderInfo>
 					<sourceEntries>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
-						<entry excluding="esp_at" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="src"/>
+						<entry excluding="esp_at" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="esplib"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
 						<entry excluding="api|apps|netif/ppp|netif/bridgeif.c|netif/bridgeif_fdb.c|netif/lowpan6.c|netif/lowpan6_ble.c|netif/lowpan6_common.c|netif/slipif.c|netif/zepif.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="lwip"/>
 					</sourceEntries>
@@ -127,10 +127,10 @@
 								</option>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths.247453541" name="Include paths (-I)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths" useByScannerDiscovery="false" valueType="includePath">
 									<listOptionValue builtIn="false" value="../Core/Inc"/>
-									<listOptionValue builtIn="false" value="../src/port"/>
-									<listOptionValue builtIn="false" value="../src/port/stm32"/>
-									<listOptionValue builtIn="false" value="../src/common"/>
-									<listOptionValue builtIn="false" value="../src/esp_hosted"/>
+									<listOptionValue builtIn="false" value="../esplib/port"/>
+									<listOptionValue builtIn="false" value="../esplib/port/stm32"/>
+									<listOptionValue builtIn="false" value="../esplib/common"/>
+									<listOptionValue builtIn="false" value="../esplib/esp_hosted"/>
 									<listOptionValue builtIn="false" value="../lwip/include"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32F4xx_HAL_Driver/Inc"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy"/>
@@ -163,7 +163,7 @@
 					</folderInfo>
 					<sourceEntries>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
-						<entry excluding="esp_at" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="src"/>
+						<entry excluding="esp_at" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="esplib"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
 						<entry excluding="api|apps|netif/ppp|netif/bridgeif.c|netif/bridgeif_fdb.c|netif/lowpan6.c|netif/lowpan6_ble.c|netif/lowpan6_common.c|netif/slipif.c|netif/zepif.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="lwip"/>
 					</sourceEntries>
