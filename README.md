@@ -1,5 +1,10 @@
 # stm32-esp32-wifi
 
+> **Moved:** this project continues in
+> [STM32World/esp32-wifi-coprocessor](https://github.com/STM32World/esp32-wifi-coprocessor), which has
+> the same host library and STM32F407 examples plus RP2354 (Pico SDK) hosts, and a fix for a transport
+> race that is not in this repository. This repository is no longer updated.
+
 Use an ESP32 as a Wi-Fi co-processor for an STM32 host, over SPI. There are two examples, one for
 each way of splitting the work. Both do the same job: join a network, serve a status page on port 80
 and keep UTC time from NIST's daytime service.
