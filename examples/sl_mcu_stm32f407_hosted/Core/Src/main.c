@@ -140,8 +140,9 @@ int main(void)
     // run from interrupts (esp_spi.c); the main loop hands received frames
     // to RPC and lwIP, and runs the services.
     //  - The LED (PC13) blinks at 1 Hz: the loop is alive.
+    //  - A tick line every second with the number of loop passes.
     //  - A status line every 30 s on the console.
-    uint32_t now, next_blink = 500, next_status = 30000;
+    uint32_t now, loop_cnt = 0, next_blink = 500, next_tick = 1000, next_status = 30000;
 
     while (1) {
 
@@ -151,6 +152,14 @@ int main(void)
             HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
             next_blink = now + 500;
         }
+
+        if (now >= next_tick) {
+            printf("Tick %lu ( loop = %lu )\n", now / 1000, loop_cnt);
+            loop_cnt = 0;
+            next_tick = now + 1000;
+        }
+
+        ++loop_cnt;
 
         if (now >= next_status) {
             const esp_spi_stats_t *st = esp_spi_get_stats();
