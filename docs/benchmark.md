@@ -33,7 +33,7 @@ faster, scales with the SPI clock, and had no failed transfers.
 
 - STM32F407VE (Streamline MCU blade, Backplane 5, Streamline Connect), 168 MHz, Debug build configuration.
 - ESP32-C3 dev board on USB power, prebuilt images from `firmware/`.
-- SPI1 at 10.5 MHz (APB2 84 MHz / 8) unless noted. SCK/MOSI/MISO pins at `GPIO_SPEED_FREQ_LOW`.
+- SPI1 at 10.5 MHz (APB2 84 MHz / 8) unless noted. SCK/MOSI/MISO pins at `GPIO_SPEED_FREQ_LOW` for the runs on this page (now `GPIO_SPEED_FREQ_HIGH`, see the README's pin speed note).
 - Access point "stm32", RSSI -42 dBm at the C3. The PC (Linux) is wired to the same /16 network.
 - No other traffic generated on purpose. The AP and network are shared with normal home traffic.
 

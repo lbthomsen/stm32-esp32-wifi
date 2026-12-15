@@ -516,7 +516,7 @@ disconnect and connect.)
 
 | ESP log | STM32 log | Meaning |
 | :-- | :-- | :-- |
-| `[frame][W] v1 checksum mismatch` or `bad offset: got=65535`, then `SPI_DRIVER: frame_decode error` | `esp_rpc: request ... timed out`, the coprocessor gets reset | Frames from the STM32 arrive corrupted (ESP-Hosted). See the slew-rate note under Wiring. |
+| `[frame][W] v1 checksum mismatch` or `bad offset: got=65535`, then `SPI_DRIVER: frame_decode error` | `esp_rpc: request ... timed out`, the coprocessor gets reset | Frames from the STM32 arrive corrupted (ESP-Hosted). See the pin speed note under Wiring. |
 | Boots normally, nothing about SPI | `wifi_at: no "ready" from the ESP - resetting the ESP` every 5 s | The ESP-AT status reads come back as zeros (ESP-AT). Same cause as above, or MISO not connected. |
 | `rst:0xf (BROWNOUT_RST)` or `Brownout detector was triggered` after `phy_init` | the coprocessor restarts over and over | Supply can't deliver the radio's current peaks. |
 | `boot:0x0 ... waiting for download` | no init event or `ready` | The ESP is in download mode (strapping pins, or the auto-reset after flashing). |
@@ -678,11 +678,14 @@ SPI1 on the STM32 at 10.5 MHz: mode 3 full duplex for ESP-Hosted, mode 0 half du
 | Reset      | PA3 (open drain) | EN (RST) | EN (RST) | host → ESP   |
 | GND        | GND              | GND      | GND      |              |
 
-SCK, MISO and MOSI are set to low output speed (slew rate) in both `.ioc` files. With the CubeMX
-default (very high), the fast edges ring on jumper wires and the ESP's SPI slave sometimes sees an
-extra clock edge. Frames from the host then arrive corrupted. This happened at 1.3 MHz as well as at
-10.5 MHz, and medium speed still gave errors. Low speed gave none, and the clock edges are still
-fast enough for 10.5 MHz on short wires. On a PCB with short traces the faster settings should be fine.
+SCK, MISO and MOSI are set to high output speed (`GPIO_SPEED_FREQ_HIGH`) in both `.ioc` files.
+History: on the first, longer jumper wiring (2026-11-18) the CubeMX default (very high) and medium
+both gave corrupted host frames, and low speed fixed it. On the current, shorter wiring (2026-12-15)
+low speed caused the opposite problem once the ESP ran from the Streamline supply instead of its
+own USB: during radio TX bursts the ESP's SPI slave got the last bit of each byte wrong (bit 0
+repeated from the previous byte) for about 130 µs, 5-11% of ESP-Hosted frames and most ESP-AT
+transfers. The slow SCK edges are the likely cause. High speed gave 0 errors on both stacks, with and
+without USB; very high was also clean. The setting only affects SCK and MOSI (MISO is an input).
 
 Keep the jumpers short. The reset line matters: if the STM32 restarts while the ESP keeps running,
 the ESP's SPI slave can end up out of step and every frame from the host arrives corrupted.
